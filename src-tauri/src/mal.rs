@@ -167,11 +167,14 @@ fn wait_for_callback(listener: TcpListener, expected_state: &str) -> Result<Call
                 let read = stream.read(&mut buffer).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buffer[..read]);
                 if !request.starts_with("GET /callback?") {
-                    let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+                    let _ =
+                        stream.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
                     continue;
                 }
                 let payload = parse_callback_request(&request);
-                let valid = payload.as_ref().is_ok_and(|value| value.state == expected_state);
+                let valid = payload
+                    .as_ref()
+                    .is_ok_and(|value| value.state == expected_state);
                 let body = if valid {
                     "Autorizacao recebida. Volte ao Mangaba para concluir."
                 } else {

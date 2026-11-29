@@ -54,14 +54,22 @@ impl Database {
 
     pub fn last_reading_position(&self) -> Result<Option<crate::models::LastReadingPosition>> {
         let conn = self.conn.lock().unwrap();
-        Ok(conn.query_row(
-            "SELECT m.id, c.id, m.title, p.page_index FROM reading_progress p
+        Ok(conn
+            .query_row(
+                "SELECT m.id, c.id, m.title, p.page_index FROM reading_progress p
              JOIN chapters c ON c.id = p.chapter_id JOIN manga m ON m.id = c.manga_id
              ORDER BY p.updated_at DESC, p.rowid DESC LIMIT 1",
-            [], |row| Ok(crate::models::LastReadingPosition {
-                manga_id: row.get(0)?, chapter_id: row.get(1)?, title: row.get(2)?, page: row.get(3)?,
-            }),
-        ).optional()?)
+                [],
+                |row| {
+                    Ok(crate::models::LastReadingPosition {
+                        manga_id: row.get(0)?,
+                        chapter_id: row.get(1)?,
+                        title: row.get(2)?,
+                        page: row.get(3)?,
+                    })
+                },
+            )
+            .optional()?)
     }
 
     pub fn get_history(&self) -> Result<Vec<HistoryEntry>> {
@@ -330,25 +338,38 @@ impl Database {
         )?)
     }
 
-    pub fn save_catalog(&self, manga: &str, lang: &str, ratings: &[String], chapters: &[Chapter]) -> Result<Vec<usize>> {
+    pub fn save_catalog(
+        &self,
+        manga: &str,
+        lang: &str,
+        ratings: &[String],
+        chapters: &[Chapter],
+    ) -> Result<Vec<usize>> {
         let mut conn = self.conn.lock().unwrap();
         let tx = conn.transaction()?;
         let mut added = Vec::new();
         for (index, chapter) in chapters.iter().enumerate() {
-            if Self::write_chapter(&tx, chapter)? { added.push(index); }
+            if Self::write_chapter(&tx, chapter)? {
+                added.push(index);
+            }
         }
-        tx.execute("INSERT OR IGNORE INTO chapter_catalog VALUES (?1, ?2, ?3)",
-            params![manga, lang, Self::ratings_key(ratings)])?;
+        tx.execute(
+            "INSERT OR IGNORE INTO chapter_catalog VALUES (?1, ?2, ?3)",
+            params![manga, lang, Self::ratings_key(ratings)],
+        )?;
         tx.commit()?;
         Ok(added)
     }
 
     pub fn chapter_language(&self, manga_id: &str, chapter_id: &str) -> Result<Option<String>> {
         let conn = self.conn.lock().unwrap();
-        Ok(conn.query_row(
-            "SELECT translated_language FROM chapters WHERE manga_id = ?1 AND id = ?2",
-            params![manga_id, chapter_id], |row| row.get(0),
-        ).optional()?)
+        Ok(conn
+            .query_row(
+                "SELECT translated_language FROM chapters WHERE manga_id = ?1 AND id = ?2",
+                params![manga_id, chapter_id],
+                |row| row.get(0),
+            )
+            .optional()?)
     }
 
     pub fn chapters(&self, manga_id: &str, language: &str) -> Result<Vec<Chapter>> {
@@ -1786,14 +1807,23 @@ mod tests {
         bad.manga_id = "missing".into();
         batch.push(bad);
         assert!(db.save_catalog("m1", "pt-br", &ratings, &batch).is_err());
-        assert_eq!(db.chapters("m1","pt-br").unwrap().len(), 4);
+        assert_eq!(db.chapters("m1", "pt-br").unwrap().len(), 4);
         assert!(!db.catalog_complete("m1", "pt-br", &ratings).unwrap());
         batch.pop();
-        assert_eq!(db.save_catalog("m1","pt-br",&ratings,&batch).unwrap().len(), 1);
+        assert_eq!(
+            db.save_catalog("m1", "pt-br", &ratings, &batch)
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(db.catalog_complete("m1", "pt-br", &ratings).unwrap());
         assert!(!db.catalog_complete("m1", "en", &ratings).unwrap());
         assert!(!db.catalog_complete("m1", "pt-br", &[]).unwrap());
-        assert!(db.chapters("m1","pt-br").unwrap().iter().any(|c| c.id == "c1" && c.bookmarked));
+        assert!(db
+            .chapters("m1", "pt-br")
+            .unwrap()
+            .iter()
+            .any(|c| c.id == "c1" && c.bookmarked));
         assert_eq!(db.progress("c1").unwrap().page_index, 9);
     }
 

@@ -2035,10 +2035,7 @@ fn validate_layout_slot_item(slot: &Value) -> Result<(), String> {
                 let block_obj = block_val
                     .as_object()
                     .ok_or_else(|| "layout.slots.block deve ser um objeto".to_string())?;
-                let btype = block_obj
-                    .get("type")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("");
+                let btype = block_obj.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 if !matches!(
                     btype,
                     "about"
@@ -2062,9 +2059,8 @@ fn validate_layout_slot_item(slot: &Value) -> Result<(), String> {
                                 }
                             }
                             _ => {
-                                return Err(
-                                    "layout.decorativeImage.src deve ser string ou null".to_string()
-                                )
+                                return Err("layout.decorativeImage.src deve ser string ou null"
+                                    .to_string())
                             }
                         }
                     }
@@ -2089,9 +2085,7 @@ fn validate_layout_slot_item(slot: &Value) -> Result<(), String> {
                         }
                     }
                     _ => {
-                        return Err(
-                            "layout.decorativeImage.src deve ser string ou null".to_string()
-                        )
+                        return Err("layout.decorativeImage.src deve ser string ou null".to_string())
                     }
                 }
             }
@@ -3674,9 +3668,7 @@ mod tests {
             std::env::temp_dir().join(format!("mangaba-skill-test-{}", uuid::Uuid::new_v4()));
         let skill_info = provision_profile_ai_skill(&root).unwrap();
 
-        assert!(skill_info
-            .temp_skill_path
-            .contains("mangaba-skills"));
+        assert!(skill_info.temp_skill_path.contains("mangaba-skills"));
         assert!(skill_info.temp_skill_path.ends_with("SKILL.md"));
         assert!(skill_info.skill_path.ends_with("SKILL.md"));
         assert!(Path::new(&skill_info.temp_skill_path).exists());

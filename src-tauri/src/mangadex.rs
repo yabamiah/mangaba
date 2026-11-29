@@ -142,9 +142,15 @@ impl MangaDexClient {
         let mut url = Url::parse("https://api.mangadex.org/manga")?;
         {
             let mut query_pairs = url.query_pairs_mut();
-            if !query.is_empty() { query_pairs.append_pair("title", query); }
-            if let Some(id) = &filters.author_id { query_pairs.append_pair("authors[]", id); }
-            if let Some(id) = &filters.artist_id { query_pairs.append_pair("artists[]", id); }
+            if !query.is_empty() {
+                query_pairs.append_pair("title", query);
+            }
+            if let Some(id) = &filters.author_id {
+                query_pairs.append_pair("authors[]", id);
+            }
+            if let Some(id) = &filters.artist_id {
+                query_pairs.append_pair("artists[]", id);
+            }
             query_pairs.append_pair("offset", &offset.to_string());
             query_pairs.append_pair("limit", &limit.min(100).to_string());
             query_pairs.append_pair("includes[]", "cover_art");
@@ -188,15 +194,28 @@ impl MangaDexClient {
         Ok(manga.into_iter().map(MangaResult::from).collect())
     }
 
-    pub async fn credits(&self, manga_id: &str) -> Result<Vec<(String,String,String)>> {
+    pub async fn credits(&self, manga_id: &str) -> Result<Vec<(String, String, String)>> {
         let mut url = Url::parse(&format!("{}/manga/{manga_id}", self.base_url))?;
-        url.query_pairs_mut().append_pair("includes[]","author").append_pair("includes[]","artist");
+        url.query_pairs_mut()
+            .append_pair("includes[]", "author")
+            .append_pair("includes[]", "artist");
         let json = self.get_json(url).await?;
-        Ok(json["data"]["relationships"].as_array().into_iter().flatten().filter_map(|r| {
-            let role = r["type"].as_str()?;
-            if !matches!(role,"author"|"artist") { return None }
-            Some((r["id"].as_str()?.into(),r["attributes"]["name"].as_str()?.into(),role.into()))
-        }).collect())
+        Ok(json["data"]["relationships"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|r| {
+                let role = r["type"].as_str()?;
+                if !matches!(role, "author" | "artist") {
+                    return None;
+                }
+                Some((
+                    r["id"].as_str()?.into(),
+                    r["attributes"]["name"].as_str()?.into(),
+                    role.into(),
+                ))
+            })
+            .collect())
     }
 
     pub async fn get_manga(&self, manga_id: &str) -> Result<Manga> {
@@ -217,9 +236,14 @@ impl MangaDexClient {
         let url = Url::parse(&format!("{}/manga/{manga_id}", self.base_url))?;
         let response = self.get_json(url).await?;
         let languages = response["data"]["attributes"]["availableTranslatedLanguages"]
-            .as_array().context("MangaDex: idiomas indisponíveis")?;
-        Ok(languages.iter().filter_map(|value| value.as_str())
-            .filter(|lang| !lang.is_empty()).map(str::to_owned).collect())
+            .as_array()
+            .context("MangaDex: idiomas indisponíveis")?;
+        Ok(languages
+            .iter()
+            .filter_map(|value| value.as_str())
+            .filter(|lang| !lang.is_empty())
+            .map(str::to_owned)
+            .collect())
     }
 
     pub async fn get_chapters(
@@ -244,7 +268,8 @@ impl MangaDexClient {
         let mut offset = 0;
         loop {
             let mut page = url.clone();
-            page.query_pairs_mut().append_pair("offset", &offset.to_string());
+            page.query_pairs_mut()
+                .append_pair("offset", &offset.to_string());
             let value = self.get_json(page).await?;
             match append_chapter_page(&value, manga_id, offset, &mut seen, &mut chapters)? {
                 Some(next) => offset = next,
@@ -285,12 +310,25 @@ impl MangaDexClient {
                 && url.username().is_empty()
                 && url.password().is_none()
                 && (host.ends_with(".mangadex.network") || host == "uploads.mangadex.org")
-                && url.path_segments().is_some_and(|mut parts| parts.any(|p| p == "data" || p == "data-saver")),
+                && url
+                    .path_segments()
+                    .is_some_and(|mut parts| parts.any(|p| p == "data" || p == "data-saver")),
             "Endereço de página MangaDex inválido"
         );
-        let parts: Vec<_> = url.path_segments().into_iter().flatten().rev().take(3).collect();
-        anyhow::ensure!(parts.len() == 3 && matches!(parts[2], "data" | "data-saver")
-            && !parts[1].is_empty() && !parts[0].is_empty(), "Página MangaDex sem identificação");
+        let parts: Vec<_> = url
+            .path_segments()
+            .into_iter()
+            .flatten()
+            .rev()
+            .take(3)
+            .collect();
+        anyhow::ensure!(
+            parts.len() == 3
+                && matches!(parts[2], "data" | "data-saver")
+                && !parts[1].is_empty()
+                && !parts[0].is_empty(),
+            "Página MangaDex sem identificação"
+        );
         let key = format!("page:{}/{}/{}", parts[2], parts[1], parts[0]);
         Ok((url, key))
     }
@@ -299,7 +337,11 @@ impl MangaDexClient {
         static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(3);
         let _permit = SLOTS.acquire().await?;
         let response = mangadex_logs::send("Baixar página", self.http.get(url)).await?;
-        anyhow::ensure!(response.status().is_success(), "MangaDex: HTTP {}", response.status());
+        anyhow::ensure!(
+            response.status().is_success(),
+            "MangaDex: HTTP {}",
+            response.status()
+        );
         Ok(response.bytes().await?.to_vec())
     }
 
@@ -522,7 +564,10 @@ impl MangaDexClient {
 
     async fn get_json_authed(&self, url: Url) -> Result<Value> {
         if !self.has_active_auth() {
-            mangadex_logs::record(mangadex_logs::api_operation(&url), "Sem autenticação ativa".into());
+            mangadex_logs::record(
+                mangadex_logs::api_operation(&url),
+                "Sem autenticação ativa".into(),
+            );
             return Err(anyhow!("mangadex_not_authenticated"));
         }
         let (oauth_token, legacy_token) = self.resolve_tokens();
@@ -655,17 +700,19 @@ async fn refresh_stored_mangadex_token(
             TokenRefreshError::Other(anyhow!("MangaDex refresh token is unavailable"))
         })?;
     limiter.wait().await;
-    let response = mangadex_logs::send("Renovar token OAuth", http
-        .post("https://auth.mangadex.org/realms/mangadex/protocol/openid-connect/token")
-        .form(&[
-            ("grant_type", "refresh_token"),
-            ("refresh_token", refresh_token.as_str()),
-            ("client_id", client_id.as_str()),
-            ("client_secret", client_secret.as_str()),
-        ]))
-        .await
-        .context("MangaDex token refresh network request failed")
-        .map_err(TokenRefreshError::Other)?;
+    let response = mangadex_logs::send(
+        "Renovar token OAuth",
+        http.post("https://auth.mangadex.org/realms/mangadex/protocol/openid-connect/token")
+            .form(&[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", refresh_token.as_str()),
+                ("client_id", client_id.as_str()),
+                ("client_secret", client_secret.as_str()),
+            ]),
+    )
+    .await
+    .context("MangaDex token refresh network request failed")
+    .map_err(TokenRefreshError::Other)?;
     let status = response.status();
     if status == reqwest::StatusCode::BAD_REQUEST
         || status == reqwest::StatusCode::UNAUTHORIZED
@@ -736,25 +783,28 @@ pub async fn test_manga_dex_connection_with_client(
         .ok_or_else(|| "not_configured".to_string())?;
 
     client.limiter.wait().await;
-    let response = mangadex_logs::send("Autenticar conta OAuth", client
-        .http
-        .post("https://auth.mangadex.org/realms/mangadex/protocol/openid-connect/token")
-        .form(&[
-            ("grant_type", "password"),
-            ("username", username.as_str()),
-            ("password", password.as_str()),
-            ("client_id", client_id.as_str()),
-            ("client_secret", client_secret.as_str()),
-        ]))
-        .await
-        .map_err(|error| {
-            if error.is_timeout() || error.is_connect() {
-                "network"
-            } else {
-                "auth_error"
-            }
-            .to_string()
-        })?;
+    let response = mangadex_logs::send(
+        "Autenticar conta OAuth",
+        client
+            .http
+            .post("https://auth.mangadex.org/realms/mangadex/protocol/openid-connect/token")
+            .form(&[
+                ("grant_type", "password"),
+                ("username", username.as_str()),
+                ("password", password.as_str()),
+                ("client_id", client_id.as_str()),
+                ("client_secret", client_secret.as_str()),
+            ]),
+    )
+    .await
+    .map_err(|error| {
+        if error.is_timeout() || error.is_connect() {
+            "network"
+        } else {
+            "auth_error"
+        }
+        .to_string()
+    })?;
     if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
         return Err("rate_limited".to_string());
     }
@@ -772,19 +822,22 @@ pub async fn test_manga_dex_connection_with_client(
         .map_err(|_| "auth_error".to_string())?;
 
     client.limiter.wait().await;
-    let user_response = mangadex_logs::send("Verificar conta OAuth", client
-        .http
-        .get(format!("{}/user/me", client.base_url))
-        .bearer_auth(&tokens.access_token))
-        .await
-        .map_err(|error| {
-            if error.is_timeout() || error.is_connect() {
-                "network"
-            } else {
-                "auth_error"
-            }
-            .to_string()
-        })?;
+    let user_response = mangadex_logs::send(
+        "Verificar conta OAuth",
+        client
+            .http
+            .get(format!("{}/user/me", client.base_url))
+            .bearer_auth(&tokens.access_token),
+    )
+    .await
+    .map_err(|error| {
+        if error.is_timeout() || error.is_connect() {
+            "network"
+        } else {
+            "auth_error"
+        }
+        .to_string()
+    })?;
     if user_response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
         return Err("rate_limited".to_string());
     }
@@ -874,7 +927,10 @@ fn parse_manga(item: &Value) -> Option<Manga> {
         followed: false,
         created_at,
         updated_at,
-        mal_id: attributes["links"]["mal"].as_str().and_then(|id| id.parse::<i64>().ok()).filter(|id| *id > 0),
+        mal_id: attributes["links"]["mal"]
+            .as_str()
+            .and_then(|id| id.parse::<i64>().ok())
+            .filter(|id| *id > 0),
         mal_score: None,
         mal_status: None,
         tags: attributes["tags"]
@@ -882,7 +938,11 @@ fn parse_manga(item: &Value) -> Option<Manga> {
             .map(|items| {
                 items
                     .iter()
-                    .filter_map(|t| t["attributes"]["name"]["en"].as_str().map(ToString::to_string))
+                    .filter_map(|t| {
+                        t["attributes"]["name"]["en"]
+                            .as_str()
+                            .map(ToString::to_string)
+                    })
                     .collect()
             })
             .unwrap_or_default(),
@@ -906,16 +966,27 @@ impl From<Manga> for MangaResult {
     }
 }
 
-fn append_chapter_page(value: &Value, manga_id: &str, offset: usize,
-    seen: &mut std::collections::HashSet<String>, chapters: &mut Vec<Chapter>) -> Result<Option<usize>> {
-    let items = value["data"].as_array().context("Invalid MangaDex chapter feed")?;
-    let total = value["total"].as_u64().context("Missing chapter feed total")? as usize;
+fn append_chapter_page(
+    value: &Value,
+    manga_id: &str,
+    offset: usize,
+    seen: &mut std::collections::HashSet<String>,
+    chapters: &mut Vec<Chapter>,
+) -> Result<Option<usize>> {
+    let items = value["data"]
+        .as_array()
+        .context("Invalid MangaDex chapter feed")?;
+    let total = value["total"]
+        .as_u64()
+        .context("Missing chapter feed total")? as usize;
     if value["offset"].as_u64() != Some(offset as u64) || (items.is_empty() && offset < total) {
         return Err(anyhow!("Incomplete MangaDex chapter feed"));
     }
     for item in items {
         let chapter = parse_chapter(item, manga_id).context("Invalid MangaDex chapter")?;
-        if seen.insert(chapter.id.clone()) { chapters.push(chapter); }
+        if seen.insert(chapter.id.clone()) {
+            chapters.push(chapter);
+        }
     }
     Ok(next_pagination_offset(offset, items.len(), total))
 }
@@ -1163,12 +1234,25 @@ mod tests {
             }).collect();
             let page = serde_json::json!({"offset":offset,"total":1103,"data":rows});
             let next = append_chapter_page(&page, "m", offset, &mut seen, &mut chapters).unwrap();
-            assert_eq!(next, if offset < 1000 { Some(offset + 500) } else { None });
+            assert_eq!(
+                next,
+                if offset < 1000 {
+                    Some(offset + 500)
+                } else {
+                    None
+                }
+            );
         }
         assert_eq!(chapters.len(), 1102);
-        assert_eq!(chapters.iter().filter(|c| c.chapter.as_deref()==Some("1100")).count(), 3);
+        assert_eq!(
+            chapters
+                .iter()
+                .filter(|c| c.chapter.as_deref() == Some("1100"))
+                .count(),
+            3
+        );
         let incomplete = serde_json::json!({"offset":500,"total":1103,"data":[]});
-        assert!(append_chapter_page(&incomplete,"m",500,&mut seen,&mut chapters).is_err());
+        assert!(append_chapter_page(&incomplete, "m", 500, &mut seen, &mut chapters).is_err());
     }
 
     #[test]

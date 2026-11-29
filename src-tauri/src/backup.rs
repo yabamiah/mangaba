@@ -1,6 +1,6 @@
 //! Versioned portable backup format. Only explicitly listed fields cross the file boundary.
-use base64::{engine::general_purpose::STANDARD, Engine};
 use anyhow::{bail, ensure, Result};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use chrono::{DateTime, Utc};
 use rusqlite::{params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
@@ -115,7 +115,7 @@ pub struct Backup {
     pub progress: Vec<BackupReadingProgress>,
     pub accesses: Vec<Access>,
     pub reads: Vec<Read>,
-    #[serde(default,skip_serializing_if="Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub local_pages: Vec<LocalPage>,
 }
 #[derive(Debug, Serialize)]
@@ -222,13 +222,27 @@ impl Backup {
             ensure!(m.contains(x.manga_id.as_str()), "Invalid access history");
             timestamp(&x.accessed_at)?;
         }
-        let local: std::collections::HashMap<_,_> = self.chapters.iter().filter(|ch|ch.id.starts_with("local-")).map(|ch|(ch.id.as_str(),ch.pages.unwrap_or(0))).collect();
+        let local: std::collections::HashMap<_, _> = self
+            .chapters
+            .iter()
+            .filter(|ch| ch.id.starts_with("local-"))
+            .map(|ch| (ch.id.as_str(), ch.pages.unwrap_or(0)))
+            .collect();
         let mut pages = HashSet::new();
         for page in &self.local_pages {
-            ensure!(local.get(page.chapter_id.as_str()).is_some_and(|count| i64::from(page.page_index) < *count)
-                && pages.insert((&page.chapter_id,page.page_index)) && !page.data.is_empty(), "Invalid local page");
+            ensure!(
+                local
+                    .get(page.chapter_id.as_str())
+                    .is_some_and(|count| i64::from(page.page_index) < *count)
+                    && pages.insert((&page.chapter_id, page.page_index))
+                    && !page.data.is_empty(),
+                "Invalid local page"
+            );
         }
-        ensure!(pages.len() as i64 == local.values().sum::<i64>(), "Missing local pages");
+        ensure!(
+            pages.len() as i64 == local.values().sum::<i64>(),
+            "Missing local pages"
+        );
         if self.kind == Kind::Categories {
             ensure!(!self.categories.is_empty(), "Select at least one category");
         }
@@ -248,7 +262,8 @@ pub fn export(conn: &mut Connection, selection: Option<Vec<String>>) -> Result<B
                     let v = match row.get_ref(i)? {
                         rusqlite::types::ValueRef::Null => serde_json::Value::Null,
                         rusqlite::types::ValueRef::Integer(n)
-                            if ["read", "bookmarked", "completed", "notify_enabled"].contains(name) =>
+                            if ["read", "bookmarked", "completed", "notify_enabled"]
+                                .contains(name) =>
                         {
                             serde_json::json!(n != 0)
                         }
@@ -310,9 +325,17 @@ pub fn export(conn: &mut Connection, selection: Option<Vec<String>>) -> Result<B
     b.progress.retain(|x| c.contains(&x.chapter_id));
     b.reads.retain(|x| c.contains(&x.chapter_id));
     {
-        let mut stmt = tx.prepare("SELECT page_index,data FROM local_pages WHERE chapter_id=?1 ORDER BY page_index")?;
-        for chapter in b.chapters.iter().filter(|ch|ch.id.starts_with("local-")) {
-            for row in stmt.query_map([&chapter.id], |row| Ok(LocalPage{chapter_id:chapter.id.clone(),page_index:row.get(0)?,data:STANDARD.encode(row.get::<_,Vec<u8>>(1)?)}))? {
+        let mut stmt = tx.prepare(
+            "SELECT page_index,data FROM local_pages WHERE chapter_id=?1 ORDER BY page_index",
+        )?;
+        for chapter in b.chapters.iter().filter(|ch| ch.id.starts_with("local-")) {
+            for row in stmt.query_map([&chapter.id], |row| {
+                Ok(LocalPage {
+                    chapter_id: chapter.id.clone(),
+                    page_index: row.get(0)?,
+                    data: STANDARD.encode(row.get::<_, Vec<u8>>(1)?),
+                })
+            })? {
                 b.local_pages.push(row?);
             }
         }
@@ -419,7 +442,14 @@ pub fn import(conn: &mut Connection, b: &Backup, replace: bool) -> Result<Previe
         }
     }
     for page in &b.local_pages {
-        tx.execute("INSERT OR IGNORE INTO local_pages VALUES(?1,?2,?3)",rusqlite::params![page.chapter_id,page.page_index,STANDARD.decode(&page.data)?])?;
+        tx.execute(
+            "INSERT OR IGNORE INTO local_pages VALUES(?1,?2,?3)",
+            rusqlite::params![
+                page.chapter_id,
+                page.page_index,
+                STANDARD.decode(&page.data)?
+            ],
+        )?;
     }
     tx.execute("UPDATE chapters SET read=1 WHERE id IN (SELECT chapter_id FROM reading_progress WHERE completed=1)",[])?;
     tx.execute_batch(crate::reading_home::RECONCILE)?;

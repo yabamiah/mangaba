@@ -5,14 +5,14 @@ mod backup;
 mod backup_commands;
 mod cache;
 mod commands;
-mod local_source;
-mod peer;
 mod database;
+mod local_source;
 mod mal;
 mod mangadex;
 mod mangadex_logs;
 mod models;
 mod notifications;
+mod peer;
 #[cfg(not(target_os = "android"))]
 mod profile_commands;
 mod profile_models;
@@ -43,7 +43,9 @@ pub fn run() {
 
     let builder = tauri::Builder::default();
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(android_integration::plugin()).plugin(tauri_plugin_barcode_scanner::init());
+    let builder = builder
+        .plugin(android_integration::plugin())
+        .plugin(tauri_plugin_barcode_scanner::init());
     builder
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
@@ -99,7 +101,13 @@ pub fn run() {
             commands::list_followed_manga,
             commands::sync_manga_chapters,
             commands::sync_all_followed,
-            peer::peer_status, peer::peer_addresses, peer::peer_list, peer::peer_forget, peer::peer_host, peer::peer_receive, peer::peer_decide,
+            peer::peer_status,
+            peer::peer_addresses,
+            peer::peer_list,
+            peer::peer_forget,
+            peer::peer_host,
+            peer::peer_receive,
+            peer::peer_decide,
             local_source::stage_local_page,
             local_source::local_author_titles,
             local_source::edit_local_manga,

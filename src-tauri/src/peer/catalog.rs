@@ -441,7 +441,7 @@ mod tests {
                 .category_ids
                 .contains(&"estante".into()));
             assert_eq!(db.chapters(&b.id, "und").unwrap().len(), 1);
-            let manifest = manifest(&db, &[b.id.clone()]).unwrap();
+            let manifest = manifest(&db, std::slice::from_ref(&b.id)).unwrap();
             assert_eq!(manifest[0].chapters[0].pages[1].hash, digest(b"b"));
         }
         std::fs::remove_file(path).unwrap();
@@ -460,7 +460,7 @@ mod tests {
         publish(&db, &b, c).unwrap();
         assert!(missing_images(&db, c, || Ok(())).unwrap().is_empty());
         assert_eq!(
-            manifest(&db, &[b.id.clone()]).unwrap()[0].chapters[0].pages[3].hash,
+            manifest(&db, std::slice::from_ref(&b.id)).unwrap()[0].chapters[0].pages[3].hash,
             digest(b"a")
         );
     }
