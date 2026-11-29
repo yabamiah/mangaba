@@ -1,0 +1,20 @@
+/* Toggleable translucent glass snippet layered over miel-retro.css */
+.mangaba-profile-root .profile-card,
+.mangaba-profile-root .profile-window-frame,
+.mangaba-profile-root .profile-callout-card {
+  background: var(--profile-surface);
+  backdrop-filter: blur(var(--profile-glass-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--profile-glass-blur, 10px));
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mangaba-profile-root .profile-card,
+  .mangaba-profile-root .profile-window-frame,
+  .mangaba-profile-root .profile-callout-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

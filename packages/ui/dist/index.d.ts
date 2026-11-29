@@ -220,6 +220,8 @@ interface LastRead {
     chapterNumber: number | string;
     /** URL da capa para o banner (opcional — fallback para gradiente) */
     coverUrl?: string;
+    mangaId?: string;
+    chapterId?: string;
 }
 /** Estado da sincronização com o MangaDex */
 interface SyncState {
@@ -253,6 +255,12 @@ interface DashboardLabels {
     stat_mal_plan_to_read?: string;
     volumes?: string;
     chapterContinue?: (chapter: string | number) => string;
+    heroKicker?: string;
+    heroContinue?: string;
+    heroEmptyKicker?: string;
+    heroEmptyTitle?: string;
+    heroEmptyDescription?: string;
+    heroChapterLibrary?: (chapter: string | number, count: number) => string;
     noWeeklyActivity?: string;
     unreadCount?: (count: number) => string;
     allCaughtUp?: string;
@@ -296,6 +304,8 @@ interface DashboardProps {
     onSearch?: (prefill?: string) => void;
     /** Navega para a tela de detalhes/leitor do mangá */
     onMangaClick?: (manga: UnreadManga) => void;
+    /** Abre diretamente o último capítulo lido */
+    onContinueReading?: (chapterId: string, mangaId?: string) => void;
     /** Dispara sincronização manual */
     onSync?: () => void;
     /** Dispara clique num dia do calendário */

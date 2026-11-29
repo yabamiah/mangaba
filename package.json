@@ -1,6 +1,6 @@
 {
   "name": "mangaba",
-  "version": "0.2.0",
+  "version": "0.4.5",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -17,32 +17,42 @@
     "lint:ts": "eslint \"src/**/*.{ts,tsx,js,jsx}\"",
     "format:js": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "lint:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings",
-    "check:all": "npm run typecheck && npm run lint:ts && npm run lint:rust"
+    "check:all": "npm run typecheck && npm run lint:ts && npm run lint:rust",
+    "test:e2e:profile": "node tests/e2e/run-e2e.mjs",
+    "test:e2e:profile:self-check": "node tests/e2e/run-e2e.mjs --mode=self-check",
+    "android:dev": "tauri android dev",
+    "android:apk": "tauri android build --debug --apk --target aarch64",
+    "android:mal-validation": "VITE_ANDROID_MAL_VALIDATION=1 tauri android build --debug --apk --target aarch64 --features android-mal-validation"
   },
   "dependencies": {
     "@pequiplan/ui": "file:packages/ui",
     "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-barcode-scanner": "^2.5.3",
+    "flag-icons": "^7.6.0",
+    "i18next": "^23.0.0",
+    "libarchive.js": "^2.0.2",
     "lucide-react": "^0.475.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "i18next": "^23.0.0",
     "react-i18next": "^13.0.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "eslint": "^8.50.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-react": "^7.0.0",
     "postcss": "^8.5.4",
+    "prettier": "^3.0.0",
     "tailwindcss": "^3.4.17",
     "typescript": "~5.6.2",
-    "vite": "^6.0.7",
-    "eslint": "^8.50.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "eslint-plugin-react": "^7.0.0",
-    "eslint-config-prettier": "^9.0.0",
-    "prettier": "^3.0.0"
+    "vite": "^6.0.7"
   }
 }

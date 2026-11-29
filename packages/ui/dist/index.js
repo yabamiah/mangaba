@@ -905,15 +905,11 @@ var MiniCalendar = ({
   /* @__PURE__ */ jsxs6("div", { className: "flex items-center justify-center gap-3 mt-4 pt-3 border-t border-dashed border-border/60", children: [
     /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-1.5", children: [
       /* @__PURE__ */ jsx15("div", { className: "w-2.5 h-2.5 rounded-[2px] bg-foreground shadow-sm" }),
-      /* @__PURE__ */ jsx15("span", { className: "text-[9px] uppercase tracking-wide text-muted-foreground font-mono", children: "Trabalhado" })
-    ] }),
-    /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-1.5", children: [
-      /* @__PURE__ */ jsx15("div", { className: "w-2.5 h-2.5 rounded-[2px] border border-border bg-card flex items-center justify-center", children: /* @__PURE__ */ jsx15("div", { className: "w-1 h-1 rounded-full bg-primary" }) }),
-      /* @__PURE__ */ jsx15("span", { className: "text-[9px] uppercase tracking-wide text-muted-foreground font-mono", children: "Descanso" })
+      /* @__PURE__ */ jsx15("span", { className: "text-[9px] uppercase tracking-wide text-muted-foreground font-mono", children: "Leitura registrada" })
     ] }),
     /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-1.5", children: [
       /* @__PURE__ */ jsx15("div", { className: "w-2.5 h-2.5 rounded-[2px] border border-border bg-secondary/50" }),
-      /* @__PURE__ */ jsx15("span", { className: "text-[9px] uppercase tracking-wide text-muted-foreground/70 font-mono", children: "Inativo" })
+      /* @__PURE__ */ jsx15("span", { className: "text-[9px] uppercase tracking-wide text-muted-foreground font-mono", children: "Sem registro" })
     ] })
   ] })
 ] });
@@ -1190,6 +1186,7 @@ var Dashboard = ({
   labels = {},
   onSearch,
   onMangaClick,
+  onContinueReading,
   onSync,
   onDateClick,
   className
@@ -1216,6 +1213,12 @@ var Dashboard = ({
     daysAgo: (count) => `h\xE1 ${count} dias`,
     syncFailure: "Falha na sincroniza\xE7\xE3o",
     chapterContinue: (chapter) => `Cap\xEDtulo ${chapter} \xB7 continuar leitura`,
+    heroKicker: "Continuar lendo",
+    heroContinue: "Continuar leitura",
+    heroEmptyKicker: "Sua pr\xF3xima leitura",
+    heroEmptyTitle: "Encontre um novo mang\xE1",
+    heroEmptyDescription: "Explore o cat\xE1logo e escolha seu pr\xF3ximo cap\xEDtulo.",
+    heroChapterLibrary: (chapter, count) => `Cap\xEDtulo ${chapter} \xB7 ${count} cap\xEDtulos na biblioteca`,
     noWeeklyActivity: "Nenhuma atividade registrada nos \xFAltimos 7 dias.",
     unreadCount: (count) => `${count} n\xE3o lidos`,
     allCaughtUp: "Tudo em dia. Nenhum cap\xEDtulo novo no momento.",
@@ -1231,8 +1234,6 @@ var Dashboard = ({
     if (syncState.status === "error") return l.syncError;
     return formatSyncTime(syncState.lastSyncedAt, l);
   }, [syncState, l]);
-  const bannerStyle = lastRead?.coverUrl ? { backgroundImage: `url(${lastRead.coverUrl})` } : {};
-  const hasCover = !!lastRead?.coverUrl;
   return /* @__PURE__ */ jsx18(
     "div",
     {
@@ -1242,194 +1243,233 @@ var Dashboard = ({
         className
       ),
       children: /* @__PURE__ */ jsxs9("div", { className: "animate-in fade-in slide-in-from-bottom-4 duration-700 w-full", children: [
-        /* @__PURE__ */ jsxs9("div", { className: "relative shadow-paper-float rounded-[2rem] overflow-hidden border border-border/50 bg-secondary/30 h-36 md:h-44 flex flex-col justify-between p-4 pb-10 md:p-6 md:pb-12 transition-all group", children: [
-          /* @__PURE__ */ jsx18(
-            "div",
-            {
-              className: cn(
-                "absolute inset-0 pointer-events-none transition-transform duration-1000 group-hover:scale-105",
-                lastRead?.coverUrl ? "bg-cover bg-center" : "bg-gradient-to-br from-orange-100 via-stone-200 to-blue-50 dark:from-orange-900/30 dark:via-stone-800 dark:to-blue-900/20 opacity-90"
-              ),
-              style: lastRead?.coverUrl ? { backgroundImage: `url(${lastRead.coverUrl})` } : void 0
-            }
-          ),
-          lastRead?.coverUrl && /* @__PURE__ */ jsx18("div", { className: "absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" }),
+        /* @__PURE__ */ jsxs9("header", { className: "mangaba-home-hero shadow-paper-float border border-border/50 transition-all group", children: [
+          lastRead?.coverUrl ? /* @__PURE__ */ jsxs9(Fragment3, { children: [
+            /* @__PURE__ */ jsx18(
+              "div",
+              {
+                "aria-hidden": "true",
+                className: "mangaba-home-hero__backdrop",
+                style: { backgroundImage: `url(${lastRead.coverUrl})` }
+              }
+            ),
+            /* @__PURE__ */ jsx18(
+              "img",
+              {
+                alt: "",
+                className: "mangaba-home-hero__cover",
+                src: lastRead.coverUrl
+              }
+            )
+          ] }) : null,
+          /* @__PURE__ */ jsx18("div", { "aria-hidden": "true", className: "mangaba-home-hero__shade" }),
+          lastRead ? /* @__PURE__ */ jsxs9("div", { className: "mangaba-home-hero__info", children: [
+            /* @__PURE__ */ jsx18("p", { className: "mangaba-home-hero__kicker", children: l.heroKicker }),
+            /* @__PURE__ */ jsx18("h1", { className: "mangaba-home-hero__title", children: lastRead.mangaTitle }),
+            /* @__PURE__ */ jsx18("p", { className: "mangaba-home-hero__description", children: l.heroChapterLibrary(lastRead.chapterNumber, stats.chaptersTotal) }),
+            /* @__PURE__ */ jsx18(
+              "button",
+              {
+                className: "mangaba-home-hero__cta",
+                onClick: () => {
+                  if (lastRead.chapterId) onContinueReading?.(lastRead.chapterId, lastRead.mangaId);
+                  else if (lastRead.mangaId) onMangaClick?.({
+                    id: lastRead.mangaId,
+                    title: lastRead.mangaTitle,
+                    unreadCount: 0,
+                    accentColor: "",
+                    coverUrl: lastRead.coverUrl
+                  });
+                  else onSearch?.(lastRead.mangaTitle);
+                },
+                type: "button",
+                children: l.heroContinue
+              }
+            )
+          ] }) : /* @__PURE__ */ jsxs9("div", { className: "mangaba-home-hero__info mangaba-home-hero__info--empty", children: [
+            /* @__PURE__ */ jsx18("p", { className: "mangaba-home-hero__kicker", children: l.heroEmptyKicker }),
+            /* @__PURE__ */ jsx18("h1", { className: "mangaba-home-hero__title", children: l.heroEmptyTitle }),
+            /* @__PURE__ */ jsx18("p", { className: "mangaba-home-hero__description", children: l.heroEmptyDescription }),
+            /* @__PURE__ */ jsx18("button", { className: "mangaba-home-hero__cta", onClick: () => onSearch?.(), type: "button", children: l.btnSearch })
+          ] }),
           /* @__PURE__ */ jsxs9(
             "button",
             {
               onClick: onSync,
-              className: "absolute top-4 right-4 z-20 flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:bg-black/75",
+              className: "mangaba-home-hero__sync",
               children: [
                 /* @__PURE__ */ jsx18(RefreshIcon, { className: cn("w-3.5 h-3.5", syncState.status === "syncing" && "animate-spin") }),
                 /* @__PURE__ */ jsx18("span", { className: "drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]", children: syncLabel })
               ]
             }
-          ),
-          malUser && /* @__PURE__ */ jsxs9("div", { className: "absolute bottom-4 left-4 md:bottom-6 md:left-6 z-20 flex items-center gap-2 rounded-full border border-white/25 bg-black/65 px-2.5 py-2 shadow-lg backdrop-blur-md", children: [
+          )
+        ] }),
+        /* @__PURE__ */ jsxs9("div", { className: "relative mt-3 bg-card/95 backdrop-blur-xl border border-border/60 shadow-paper-float rounded-3xl p-6 md:p-8 z-20", children: [
+          malUser && /* @__PURE__ */ jsxs9("div", { className: "mangaba-home-hero__mal-user", children: [
             /* @__PURE__ */ jsx18("img", { src: malUser.avatarUrl, alt: malUser.name, className: "w-8 h-8 rounded-full border border-white/50 object-cover bg-black/50" }),
             /* @__PURE__ */ jsxs9("div", { children: [
               /* @__PURE__ */ jsx18("p", { className: "text-sm font-semibold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]", children: malUser.name }),
               /* @__PURE__ */ jsx18("p", { className: "text-[10px] text-white/85 mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]", children: "MAL conectado" })
             ] })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsx18("div", { className: "relative mt-3 bg-card/95 backdrop-blur-xl border border-border/60 shadow-paper-float rounded-3xl p-6 md:p-8 z-20", children: /* @__PURE__ */ jsxs9("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-12", children: [
-          /* @__PURE__ */ jsxs9("div", { className: "lg:col-span-8 flex flex-col gap-10", children: [
-            /* @__PURE__ */ jsxs9("div", { children: [
-              /* @__PURE__ */ jsxs9("div", { className: "flex items-center justify-between gap-4 mb-5 pb-2 border-b border-border/40", children: [
-                /* @__PURE__ */ jsxs9("h2", { className: "text-xs font-medium uppercase tracking-wider text-muted-foreground/70 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx18(BookOpenIcon, { className: "w-4 h-4" }),
-                  l.overviewTitle
+          ] }),
+          /* @__PURE__ */ jsxs9("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-12", children: [
+            /* @__PURE__ */ jsxs9("div", { className: "lg:col-span-8 flex flex-col gap-10", children: [
+              /* @__PURE__ */ jsxs9("div", { children: [
+                /* @__PURE__ */ jsxs9("div", { className: "flex items-center justify-between gap-4 mb-5 pb-2 border-b border-border/40", children: [
+                  /* @__PURE__ */ jsxs9("h2", { className: "text-xs font-medium uppercase tracking-wider text-muted-foreground/70 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx18(BookOpenIcon, { className: "w-4 h-4" }),
+                    l.overviewTitle
+                  ] }),
+                  syncState.status === "error" && /* @__PURE__ */ jsx18("span", { className: "text-xs font-mono text-destructive bg-destructive/10 px-2 py-1 rounded", children: l.syncFailure })
                 ] }),
-                syncState.status === "error" && /* @__PURE__ */ jsx18("span", { className: "text-xs font-mono text-destructive bg-destructive/10 px-2 py-1 rounded", children: l.syncFailure })
-              ] }),
-              /* @__PURE__ */ jsxs9("div", { className: cn("grid gap-4 mb-8", malStats ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-6" : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"), children: [
-                /* @__PURE__ */ jsx18(
-                  StatsCard,
-                  {
-                    title: l.statChapters,
-                    value: stats.chaptersTotal,
-                    subtext: l.chaptersUnit
-                  }
-                ),
-                /* @__PURE__ */ jsx18(
-                  StatsCard,
-                  {
-                    title: l.statRead,
-                    value: stats.chaptersRead,
-                    subtext: l.chaptersUnit,
-                    highlighted: stats.chaptersRead > 0
-                  }
-                ),
-                /* @__PURE__ */ jsx18(
-                  StatsCard,
-                  {
-                    title: l.statFollowing,
-                    value: stats.mangasFollowing,
-                    subtext: l.mangasUnit
-                  }
-                ),
-                /* @__PURE__ */ jsx18(
-                  StatsCard,
-                  {
-                    title: l.statStreak,
-                    value: stats.streak,
-                    subtext: streakHighlighted ? `${l.statDays} \u{1F525}` : l.statDays,
-                    highlighted: streakHighlighted
-                  }
-                ),
-                malStats && /* @__PURE__ */ jsxs9(Fragment3, { children: [
+                /* @__PURE__ */ jsxs9("div", { className: cn("grid gap-4 mb-8", malStats ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-6" : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"), children: [
                   /* @__PURE__ */ jsx18(
                     StatsCard,
                     {
-                      title: l.stat_mal_volumes,
-                      value: malStats.volumesRead,
-                      subtext: l.volumes,
-                      badge: "MAL"
+                      title: l.statChapters,
+                      value: stats.chaptersTotal,
+                      subtext: l.chaptersUnit
                     }
                   ),
                   /* @__PURE__ */ jsx18(
                     StatsCard,
                     {
-                      title: l.stat_mal_plan_to_read,
-                      value: malStats.planToRead,
-                      subtext: l.mangasUnit,
-                      badge: "MAL"
+                      title: l.statRead,
+                      value: stats.chaptersRead,
+                      subtext: l.chaptersUnit,
+                      highlighted: stats.chaptersRead > 0
                     }
-                  )
+                  ),
+                  /* @__PURE__ */ jsx18(
+                    StatsCard,
+                    {
+                      title: l.statFollowing,
+                      value: stats.mangasFollowing,
+                      subtext: l.mangasUnit
+                    }
+                  ),
+                  /* @__PURE__ */ jsx18(
+                    StatsCard,
+                    {
+                      title: l.statStreak,
+                      value: stats.streak,
+                      subtext: streakHighlighted ? `${l.statDays} \u{1F525}` : l.statDays,
+                      highlighted: streakHighlighted
+                    }
+                  ),
+                  malStats && /* @__PURE__ */ jsxs9(Fragment3, { children: [
+                    /* @__PURE__ */ jsx18(
+                      StatsCard,
+                      {
+                        title: l.stat_mal_volumes,
+                        value: malStats.volumesRead,
+                        subtext: l.volumes,
+                        badge: "MAL"
+                      }
+                    ),
+                    /* @__PURE__ */ jsx18(
+                      StatsCard,
+                      {
+                        title: l.stat_mal_plan_to_read,
+                        value: malStats.planToRead,
+                        subtext: l.mangasUnit,
+                        badge: "MAL"
+                      }
+                    )
+                  ] })
                 ] })
+              ] }),
+              /* @__PURE__ */ jsxs9("div", { children: [
+                /* @__PURE__ */ jsxs9("h2", { className: "text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2", children: [
+                  /* @__PURE__ */ jsx18(FlameIcon, { className: "w-[18px] h-[18px]" }),
+                  l.trackerTitle
+                ] }),
+                weeklyActivity.length > 0 ? /* @__PURE__ */ jsx18(HandDrawnTracker, { habits: weeklyActivity }) : /* @__PURE__ */ jsx18("p", { className: "text-sm text-muted-foreground font-serif italic py-4", children: l.noWeeklyActivity })
+              ] }),
+              /* @__PURE__ */ jsxs9("div", { children: [
+                /* @__PURE__ */ jsxs9("h2", { className: "text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2", children: [
+                  /* @__PURE__ */ jsx18(BellIcon, { className: "w-[18px] h-[18px]" }),
+                  l.newChaptersTitle
+                ] }),
+                unreadMangas.length === 0 ? /* @__PURE__ */ jsx18("p", { className: "text-sm text-muted-foreground font-serif italic py-2", children: l.allCaughtUp }) : /* @__PURE__ */ jsx18("div", { className: "grid gap-2", children: unreadMangas.map((manga) => /* @__PURE__ */ jsxs9(
+                  "button",
+                  {
+                    className: "w-full flex items-center gap-3 p-2.5 rounded-xl border border-border/40 bg-card hover:bg-secondary/40 transition-colors text-left group",
+                    onClick: () => onMangaClick?.(manga),
+                    children: [
+                      /* @__PURE__ */ jsx18("div", { className: "w-8 h-12 rounded-md bg-secondary flex-shrink-0 overflow-hidden border border-border/50", children: manga.coverUrl && /* @__PURE__ */ jsx18("img", { src: manga.coverUrl, className: "w-full h-full object-cover" }) }),
+                      /* @__PURE__ */ jsxs9("div", { className: "flex-1 min-w-0", children: [
+                        /* @__PURE__ */ jsxs9("div", { className: "flex items-center gap-2", children: [
+                          /* @__PURE__ */ jsx18("span", { className: "text-sm font-medium text-foreground truncate", children: manga.title }),
+                          manga.malScore && /* @__PURE__ */ jsxs9("span", { className: "text-[10px] text-stone-500 flex-shrink-0", children: [
+                            "\u2605 ",
+                            manga.malScore.toFixed(1)
+                          ] })
+                        ] }),
+                        manga.chapterNumbers ? /* @__PURE__ */ jsxs9("p", { className: "text-[10px] text-stone-500 mt-0.5 truncate", children: [
+                          "Cap. ",
+                          manga.chapterNumbers
+                        ] }) : /* @__PURE__ */ jsx18("p", { className: "text-[10px] text-stone-500 mt-0.5", children: l.unreadCount(manga.unreadCount) })
+                      ] }),
+                      /* @__PURE__ */ jsxs9("div", { className: "flex-shrink-0 flex items-center justify-center px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-[10px] font-bold", children: [
+                        "+",
+                        manga.unreadCount
+                      ] })
+                    ]
+                  },
+                  manga.id
+                )) })
+              ] }),
+              suggestions && suggestions.length > 0 && /* @__PURE__ */ jsxs9("div", { children: [
+                /* @__PURE__ */ jsx18("h2", { className: "text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4", children: labels.suggestionsTitle || "Para ler a seguir (MyAnimeList)" }),
+                /* @__PURE__ */ jsx18("div", { className: "flex gap-3 overflow-x-auto pb-4 snap-x", children: suggestions.map((s) => /* @__PURE__ */ jsxs9("div", { onClick: () => onSearch?.(s.title), className: "flex-shrink-0 w-32 snap-start group cursor-pointer transition-transform hover:scale-105", children: [
+                  /* @__PURE__ */ jsxs9("div", { className: "w-32 h-44 rounded-xl overflow-hidden shadow-sm border border-border/50 relative bg-secondary/20", children: [
+                    s.coverUrl ? /* @__PURE__ */ jsx18("img", { src: s.coverUrl, className: "w-full h-full object-cover" }) : /* @__PURE__ */ jsx18("div", { className: "w-full h-full bg-secondary/50 flex items-center justify-center text-muted-foreground", children: /* @__PURE__ */ jsx18(BookOpenIcon, { className: "w-6 h-6 opacity-30" }) }),
+                    s.score && /* @__PURE__ */ jsxs9("div", { className: "absolute top-1 right-1 backdrop-blur-md bg-black/50 text-yellow-400 text-[10px] font-mono px-1.5 py-0.5 rounded-full shadow", children: [
+                      "\u2605 ",
+                      s.score.toFixed(1)
+                    ] })
+                  ] }),
+                  /* @__PURE__ */ jsx18("p", { className: "text-xs font-semibold mt-2 truncate group-hover:text-primary transition-colors text-foreground", children: s.title }),
+                  s.genres && s.genres.length > 0 && /* @__PURE__ */ jsx18("p", { className: "text-[10px] text-muted-foreground truncate", children: s.genres.join(", ") })
+                ] }, s.id)) })
               ] })
             ] }),
-            /* @__PURE__ */ jsxs9("div", { children: [
-              /* @__PURE__ */ jsxs9("h2", { className: "text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2", children: [
-                /* @__PURE__ */ jsx18(FlameIcon, { className: "w-[18px] h-[18px]" }),
-                l.trackerTitle
+            /* @__PURE__ */ jsxs9("div", { className: "lg:col-span-4 relative", children: [
+              /* @__PURE__ */ jsx18("div", { className: "hidden lg:block absolute left-[-24px] top-0 bottom-0 w-px border-l border-dashed border-border" }),
+              /* @__PURE__ */ jsxs9("div", { className: "bg-secondary/30 dark:bg-secondary/20 p-6 rounded-2xl border border-border/50", children: [
+                /* @__PURE__ */ jsxs9("div", { className: "flex items-center gap-2 mb-6 text-primary", children: [
+                  /* @__PURE__ */ jsx18(CalendarIcon, { className: "w-5 h-5" }),
+                  /* @__PURE__ */ jsx18("span", { className: "text-xs font-bold uppercase tracking-widest", children: l.calendarTitle })
+                ] }),
+                /* @__PURE__ */ jsx18(MiniCalendar, { days: calendarDays, onDayClick: (day) => day.date && onDateClick?.(day.date) })
               ] }),
-              weeklyActivity.length > 0 ? /* @__PURE__ */ jsx18(HandDrawnTracker, { habits: weeklyActivity }) : /* @__PURE__ */ jsx18("p", { className: "text-sm text-muted-foreground font-serif italic py-4", children: l.noWeeklyActivity })
-            ] }),
-            /* @__PURE__ */ jsxs9("div", { children: [
-              /* @__PURE__ */ jsxs9("h2", { className: "text-[11px] font-medium uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2", children: [
-                /* @__PURE__ */ jsx18(BellIcon, { className: "w-[18px] h-[18px]" }),
-                l.newChaptersTitle
-              ] }),
-              unreadMangas.length === 0 ? /* @__PURE__ */ jsx18("p", { className: "text-sm text-muted-foreground font-serif italic py-2", children: l.allCaughtUp }) : /* @__PURE__ */ jsx18("div", { className: "grid gap-2", children: unreadMangas.map((manga) => /* @__PURE__ */ jsxs9(
+              /* @__PURE__ */ jsxs9(
                 "button",
                 {
-                  className: "w-full flex items-center gap-3 p-2.5 rounded-xl border border-border/40 bg-card hover:bg-secondary/40 transition-colors text-left group",
-                  onClick: () => onMangaClick?.(manga),
+                  onClick: () => onSearch?.(),
+                  className: "w-full mt-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium shadow-lg hover:opacity-90 hover:shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2",
                   children: [
-                    /* @__PURE__ */ jsx18("div", { className: "w-8 h-12 rounded-md bg-secondary flex-shrink-0 overflow-hidden border border-border/50", children: manga.coverUrl && /* @__PURE__ */ jsx18("img", { src: manga.coverUrl, className: "w-full h-full object-cover" }) }),
-                    /* @__PURE__ */ jsxs9("div", { className: "flex-1 min-w-0", children: [
-                      /* @__PURE__ */ jsxs9("div", { className: "flex items-center gap-2", children: [
-                        /* @__PURE__ */ jsx18("span", { className: "text-sm font-medium text-foreground truncate", children: manga.title }),
-                        manga.malScore && /* @__PURE__ */ jsxs9("span", { className: "text-[10px] text-stone-500 flex-shrink-0", children: [
-                          "\u2605 ",
-                          manga.malScore.toFixed(1)
-                        ] })
-                      ] }),
-                      manga.chapterNumbers ? /* @__PURE__ */ jsxs9("p", { className: "text-[10px] text-stone-500 mt-0.5 truncate", children: [
-                        "Cap. ",
-                        manga.chapterNumbers
-                      ] }) : /* @__PURE__ */ jsx18("p", { className: "text-[10px] text-stone-500 mt-0.5", children: l.unreadCount(manga.unreadCount) })
-                    ] }),
-                    /* @__PURE__ */ jsxs9("div", { className: "flex-shrink-0 flex items-center justify-center px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-[10px] font-bold", children: [
-                      "+",
-                      manga.unreadCount
-                    ] })
+                    /* @__PURE__ */ jsx18("span", { children: l.btnSearch }),
+                    /* @__PURE__ */ jsx18("div", { className: "w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]", children: "+" })
                   ]
-                },
-                manga.id
-              )) })
-            ] }),
-            suggestions && suggestions.length > 0 && /* @__PURE__ */ jsxs9("div", { children: [
-              /* @__PURE__ */ jsx18("h2", { className: "text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4", children: labels.suggestionsTitle || "Para ler a seguir (MyAnimeList)" }),
-              /* @__PURE__ */ jsx18("div", { className: "flex gap-3 overflow-x-auto pb-4 snap-x", children: suggestions.map((s) => /* @__PURE__ */ jsxs9("div", { onClick: () => onSearch?.(s.title), className: "flex-shrink-0 w-32 snap-start group cursor-pointer transition-transform hover:scale-105", children: [
-                /* @__PURE__ */ jsxs9("div", { className: "w-32 h-44 rounded-xl overflow-hidden shadow-sm border border-border/50 relative bg-secondary/20", children: [
-                  s.coverUrl ? /* @__PURE__ */ jsx18("img", { src: s.coverUrl, className: "w-full h-full object-cover" }) : /* @__PURE__ */ jsx18("div", { className: "w-full h-full bg-secondary/50 flex items-center justify-center text-muted-foreground", children: /* @__PURE__ */ jsx18(BookOpenIcon, { className: "w-6 h-6 opacity-30" }) }),
-                  s.score && /* @__PURE__ */ jsxs9("div", { className: "absolute top-1 right-1 backdrop-blur-md bg-black/50 text-yellow-400 text-[10px] font-mono px-1.5 py-0.5 rounded-full shadow", children: [
-                    "\u2605 ",
-                    s.score.toFixed(1)
-                  ] })
-                ] }),
-                /* @__PURE__ */ jsx18("p", { className: "text-xs font-semibold mt-2 truncate group-hover:text-primary transition-colors text-foreground", children: s.title }),
-                s.genres && s.genres.length > 0 && /* @__PURE__ */ jsx18("p", { className: "text-[10px] text-muted-foreground truncate", children: s.genres.join(", ") })
-              ] }, s.id)) })
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxs9("div", { className: "lg:col-span-4 relative", children: [
-            /* @__PURE__ */ jsx18("div", { className: "hidden lg:block absolute left-[-24px] top-0 bottom-0 w-px border-l border-dashed border-border" }),
-            /* @__PURE__ */ jsxs9("div", { className: "bg-secondary/30 dark:bg-secondary/20 p-6 rounded-2xl border border-border/50", children: [
-              /* @__PURE__ */ jsxs9("div", { className: "flex items-center gap-2 mb-6 text-primary", children: [
-                /* @__PURE__ */ jsx18(CalendarIcon, { className: "w-5 h-5" }),
-                /* @__PURE__ */ jsx18("span", { className: "text-xs font-bold uppercase tracking-widest", children: l.calendarTitle })
-              ] }),
-              /* @__PURE__ */ jsx18(MiniCalendar, { days: calendarDays, onDayClick: (day) => day.date && onDateClick?.(day.date) })
-            ] }),
-            /* @__PURE__ */ jsxs9(
-              "button",
-              {
-                onClick: () => onSearch?.(),
-                className: "w-full mt-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium shadow-lg hover:opacity-90 hover:shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2",
-                children: [
-                  /* @__PURE__ */ jsx18("span", { children: l.btnSearch }),
-                  /* @__PURE__ */ jsx18("div", { className: "w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]", children: "+" })
-                ]
-              }
-            ),
-            /* @__PURE__ */ jsxs9("div", { className: "mt-4 flex items-center justify-center gap-1.5", children: [
-              /* @__PURE__ */ jsx18(
-                CheckCircleIcon,
-                {
-                  className: cn(
-                    "w-3.5 h-3.5",
-                    syncState.status === "error" ? "text-destructive" : "text-muted-foreground"
-                  )
                 }
               ),
-              /* @__PURE__ */ jsx18("span", { className: "text-xs text-muted-foreground font-mono", children: syncLabel })
+              /* @__PURE__ */ jsxs9("div", { className: "mt-4 flex items-center justify-center gap-1.5", children: [
+                /* @__PURE__ */ jsx18(
+                  CheckCircleIcon,
+                  {
+                    className: cn(
+                      "w-3.5 h-3.5",
+                      syncState.status === "error" ? "text-destructive" : "text-muted-foreground"
+                    )
+                  }
+                ),
+                /* @__PURE__ */ jsx18("span", { className: "text-xs text-muted-foreground font-mono", children: syncLabel })
+              ] })
             ] })
           ] })
-        ] }) })
+        ] })
       ] })
     }
   );

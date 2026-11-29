@@ -8,10 +8,11 @@ import { SkeletonCard } from "../components/Skeleton";
 import { api } from "../lib/api";
 import type { HistoryEntry } from "../lib/bindings";
 
-export function HistoryPage({ date }: { date?: string }) {
+export function HistoryPage({ date, onClearDate }: { date?: string; onClearDate: () => void }) {
   const [allRead, setAllRead] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -42,7 +43,9 @@ export function HistoryPage({ date }: { date?: string }) {
     return allRead.filter((item) => {
       const raw = item.accessed_at;
       if (!raw) return false;
-      return new Date(raw).toISOString().slice(0, 10) === activeDate;
+      const accessed = new Date(raw);
+      const localDate = `${accessed.getFullYear()}-${String(accessed.getMonth() + 1).padStart(2, "0")}-${String(accessed.getDate()).padStart(2, "0")}`;
+      return localDate === activeDate;
     });
   }, [allRead, activeDate]);
 
@@ -52,17 +55,33 @@ export function HistoryPage({ date }: { date?: string }) {
         <div>
           <h1 className="mangaba-screen-title">{t("history.title")}</h1>
           <p className="mangaba-screen-subtitle">
-            {activeDate ? `Exibindo leituras de ${activeDate}` : t("history.subtitle")}
+            {activeDate ? t("history.filtered_for_date", { date: activeDate }) : t("history.subtitle")}
           </p>
         </div>
         <div className="flex gap-2">
           {activeDate && (
-            <Button size="sm" variant="outline" onClick={() => setActiveDate(undefined)}>
+            <Button size="sm" variant="outline" onClick={() => {
+              setActiveDate(undefined);
+              onClearDate();
+            }}>
               <X className="h-4 w-4" />
               Limpar Filtro
             </Button>
           )}
-          <Button size="sm" variant="outline">
+          <Button disabled={clearing} size="sm" variant="outline" onClick={async () => {
+            if (!window.confirm(t("history.clear_confirm"))) return;
+            setClearing(true);
+            try {
+              await api.clearHistory();
+              setAllRead([]);
+              setActiveDate(undefined);
+              onClearDate();
+            } catch {
+              setError(t("history.clear_error"));
+            } finally {
+              setClearing(false);
+            }
+          }}>
             <Trash2 className="h-4 w-4" />
             {t("history.clear")}
           </Button>

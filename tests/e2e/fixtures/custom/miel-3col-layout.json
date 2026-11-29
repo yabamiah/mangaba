@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "miel-3col",
+  "name": "Janela Retrô 3 Colunas (estilo miel.zip)",
+  "description": "Layout declarativo de 3 colunas com janela retrô translúcida em verde sálvia para o perfil pessoal Mangaba.",
+  "chrome": {
+    "type": "retro-window",
+    "title": "miel.zip",
+    "addressPrefix": "disk (D):",
+    "showHandleInAddress": true,
+    "toolbarLinks": [
+      { "label": "sobre", "targetBlockId": "about" },
+      { "label": "lendo", "targetBlockId": "reading" },
+      { "label": "stats", "targetBlockId": "stats" },
+      { "label": "favs", "targetBlockId": "favorites" }
+    ]
+  },
+  "grid": {
+    "columns": [
+      { "id": "left", "width": "260px", "surface": "tinted" },
+      { "id": "center", "width": "1.35fr", "surface": "clear" },
+      { "id": "right", "width": "1fr", "surface": "clear" }
+    ],
+    "collapseBreakpointPx": 900
+  },
+  "slots": {
+    "left": [
+      { "kind": "widget", "widget": "avatar" },
+      { "kind": "widget", "widget": "identity", "header": "SOBRE MIM !" },
+      { "kind": "widget", "widget": "achievements", "header": "CONQUISTAS" },
+      {
+        "kind": "block",
+        "block": {
+          "id": "miel-highlights",
+          "type": "highlightList",
+          "visible": true,
+          "title": "DESTAQUES",
+          "items": [
+            { "tag": "SEINEN", "label": "Dungeon Meshi", "detail": "Fantasia & culinária" },
+            { "tag": "FANTASIA", "label": "Witch Hat Atelier", "detail": "Magia ilustrada" },
+            { "tag": "SLICE", "label": "Yokohama Kaidashi Kikou", "detail": "Clássico contemplativo" }
+          ]
+        }
+      }
+    ],
+    "center": [
+      { "kind": "blockRef", "blockId": "about" },
+      { "kind": "widget", "widget": "banner" },
+      { "kind": "blockRef", "blockId": "reading" },
+      {
+        "kind": "block",
+        "block": {
+          "id": "miel-interests",
+          "type": "callout",
+          "visible": true,
+          "variant": "icon-rail",
+          "icon": "heart",
+          "title": "Favoritos de leitura",
+          "markdown": "*gêneros* **seinen**, mistério histórico, arte detalhada, reedições caprichadas."
+        }
+      }
+    ],
+    "right": [
+      {
+        "kind": "block",
+        "block": {
+          "id": "miel-status-note",
+          "type": "callout",
+          "visible": true,
+          "variant": "compact",
+          "title": "nota de leitura",
+          "markdown": "lendo **1–2 capítulos** por noite com *chá verde*."
+        }
+      },
+      {
+        "kind": "block",
+        "block": {
+          "id": "miel-deco-art",
+          "type": "decorativeImage",
+          "visible": true,
+          "src": "/mock-covers/bright-bg.png",
+          "alt": "Ilustração decorativa do perfil"
+        }
+      },
+      { "kind": "blockRef", "blockId": "stats" },
+      { "kind": "blockRef", "blockId": "favorites" },
+      {
+        "kind": "block",
+        "block": {
+          "id": "miel-reading-rules",
+          "type": "callout",
+          "visible": true,
+          "variant": "alert-box",
+          "title": "EM PAUSA",
+          "markdown": "Evitando spoilers até concluir os arcos atuais."
+        }
+      }
+    ]
+  }
+}

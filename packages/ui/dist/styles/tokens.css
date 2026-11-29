@@ -3,7 +3,7 @@
    MeriHari Design System - Hobonichi Paper Aesthetic
    ═══════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Arapey:ital@0;1&family=M+PLUS+Rounded+1c&family=Kalam:wght@300;400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Arapey:ital@0;1&family=M+PLUS+Rounded+1c&family=Kalam:wght@300;400;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&display=swap');
 
 :root {
     /* 🌸 Cozy Planner Theme - Light Mode
@@ -107,7 +107,7 @@
     --font-handwritten: 'Kalam', cursive;
     --font-rounded: 'Kosugi Maru', 'M PLUS Rounded 1c', sans-serif;
     --font-serif: 'Arapey', serif;
-    --font-sans: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --font-sans: 'IBM Plex Sans', 'Arial', sans-serif;
 
     /* === TEXT SCALE - Modular 1.25 (Major Third) === */
     --text-2xs: 0.64rem;
@@ -168,22 +168,22 @@
    ═══════════════════════════════════════════════════════════════ */
 
 .dark {
-    --background: oklch(0.16 0.020 50);
+    --background: #1e1e1e;
     --foreground: oklch(0.90 0.018 75);
 
-    --card: oklch(0.22 0.022 52);
+    --card: #262626;
     --card-foreground: oklch(0.90 0.018 75);
 
-    --popover: oklch(0.22 0.022 52);
+    --popover: #262626;
     --popover-foreground: oklch(0.90 0.018 75);
 
     --primary: oklch(0.68 0.16 35);
     --primary-foreground: oklch(0.98 0.01 35);
 
-    --secondary: oklch(0.30 0.025 52);
+    --secondary: #303030;
     --secondary-foreground: oklch(0.85 0.018 65);
 
-    --muted: oklch(0.25 0.022 52);
+    --muted: #292929;
     --muted-foreground: oklch(0.62 0.020 65);
 
     --accent: oklch(0.72 0.12 165);
@@ -192,8 +192,8 @@
     --destructive: oklch(0.60 0.20 25);
     --destructive-foreground: oklch(0.98 0.01 25);
 
-    --border: oklch(0.25 0.015 50);
-    --input: oklch(0.25 0.022 52);
+    --border: #3a3a3a;
+    --input: #303030;
     --ring: oklch(0.68 0.16 35);
 
     --chart-1: oklch(0.68 0.16 35);
@@ -206,10 +206,10 @@
     --weekend-border: oklch(0.68 0.16 35 / 0.30);
 
     /* === PAPER - Black levels === */
-    --paper-darkest: oklch(0.11 0.018 50);
-    --paper-dark-base: oklch(0.16 0.020 50);
-    --paper-dark-mid: oklch(0.22 0.022 52);
-    --paper-dark-light: oklch(0.30 0.025 52);
+    --paper-darkest: #171717;
+    --paper-dark-base: #1e1e1e;
+    --paper-dark-mid: #262626;
+    --paper-dark-light: #303030;
 
     /* === INK - Light text === */
     --ink-dark-primary: oklch(0.90 0.018 75);
@@ -218,10 +218,10 @@
     --ink-dark-faint: oklch(0.45 0.018 60);
 
     /* === BORDERS === */
-    --border-faint: rgba(160, 120, 70, 0.15);
-    --border-light: rgba(160, 120, 70, 0.22);
-    --border-medium: rgba(160, 120, 70, 0.30);
-    --border-strong: rgba(160, 120, 70, 0.42);
+    --border-faint: rgba(255, 255, 255, 0.05);
+    --border-light: rgba(255, 255, 255, 0.10);
+    --border-medium: rgba(255, 255, 255, 0.15);
+    --border-strong: rgba(255, 255, 255, 0.25);
 
     /* === WASHI TAPE - Vibrant for contrast === */
     --washi-opacity: 0.7;

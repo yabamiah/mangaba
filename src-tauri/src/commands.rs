@@ -1,9 +1,9 @@
 use crate::models::{
     AppSettings, Category, Chapter, FollowedManga, HistoryEntry, MalAuthStatus, MalListItem,
-    MalOAuthResult, MalRankingManga, MalUser, Manga, MangaFilters, MangaResult, ReadingProgress,
-    SyncStatus,
+    MalOAuthResult, MalRankingManga, MalUser, Manga, MangaFilters, MangaPreferences, MangaResult,
+    ReadingProgress, ResolvedReaderPreferences, SyncStatus,
 };
-use crate::{mal, notifications, AppState};
+use crate::{mal, mangadex, notifications, secure_store, AppState};
 use regex::Regex;
 use tauri::{AppHandle, Manager, State};
 
@@ -51,6 +51,7 @@ pub async fn search_manga(
             mal_id: None,
             mal_score: None,
             mal_status: None,
+            tags: Vec::new(),
         };
         let _ = state.db.upsert_manga(&manga);
     }
@@ -68,6 +69,7 @@ pub async fn search_manga(
 
 #[tauri::command]
 pub async fn get_manga(state: State<'_, AppState>, manga_id: String) -> CommandResult<Manga> {
+    if manga_id.starts_with("local-") { return state.db.get_manga(&manga_id).map_err(to_error)?.ok_or_else(|| "Obra local indisponível".into()); }
     if let Some(manga) = state.db.get_manga(&manga_id).map_err(to_error)? {
         if manga.author.is_some()
             && (manga.cover_filename.is_some() || manga.cover_art_id.is_none())
@@ -131,6 +133,7 @@ pub fn set_manga_notifications(
     manga_id: String,
     enabled: bool,
 ) -> CommandResult<()> {
+    if manga_id.starts_with("local-") { return Err("Notificações indisponíveis para obras locais".into()); }
     state
         .db
         .set_manga_notify_enabled(&manga_id, enabled)
@@ -154,51 +157,39 @@ pub fn list_followed_manga(state: State<'_, AppState>) -> CommandResult<Vec<Foll
 pub async fn sync_manga_chapters(
     state: State<'_, AppState>,
     manga_id: String,
+    force: Option<bool>,
+    language: Option<String>,
 ) -> CommandResult<()> {
+    if manga_id.starts_with("local-") { return Ok(()); }
+    let _maintenance = state.maintenance.read().await;
     let settings = state.db.get_settings().map_err(to_error)?;
-    let cache_key = format!("chapters:{}:{}", manga_id, settings.default_language);
-    if let Some(cached) = state.cache.get(&cache_key).map_err(to_error)? {
-        let chapters: Vec<Chapter> = serde_json::from_str(&cached).map_err(to_error)?;
-        for chapter in chapters {
-            state.db.upsert_chapter(&chapter).map_err(to_error)?;
-        }
+    let language = language.as_deref().unwrap_or(&settings.default_language);
+    if !force.unwrap_or(false) && state.db.catalog_complete(&manga_id, language, &settings.content_ratings).map_err(to_error)? {
         return Ok(());
     }
     let chapters = state
         .client
         .get_chapters(
             &manga_id,
-            &settings.default_language,
+            language,
             &settings.content_ratings,
         )
         .await
         .map_err(to_error)?;
-    for chapter in chapters {
-        state.db.upsert_chapter(&chapter).map_err(to_error)?;
-    }
-    let saved = state
-        .db
-        .chapters(&manga_id, &settings.default_language)
-        .map_err(to_error)?;
-    state
-        .cache
-        .set(
-            &cache_key,
-            &serde_json::to_string(&saved).map_err(to_error)?,
-            30 * 60,
-        )
-        .map_err(to_error)?;
+    state.db.save_catalog(&manga_id, language, &settings.content_ratings, &chapters).map_err(to_error)?;
     Ok(())
 }
 
 #[tauri::command]
 pub async fn sync_all_followed(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    let _maintenance = state.maintenance.read().await;
     state.scheduler.begin();
     let followed = state.db.followed().map_err(to_error)?;
     let settings = state.db.get_settings().map_err(to_error)?;
     let mut errors = Vec::new();
 
     for item in followed {
+        if item.manga.id.starts_with("local-") { continue; }
         match state
             .client
             .get_chapters(
@@ -209,26 +200,17 @@ pub async fn sync_all_followed(app: AppHandle, state: State<'_, AppState>) -> Co
             .await
         {
             Ok(chapters) => {
-                for mut chapter in chapters {
-                    match state.db.upsert_chapter(&chapter) {
-                        Ok(true) if item.notify_enabled => {
-                            chapter.is_new = true;
-                            if chapter
-                                .readable_at
-                                .as_deref()
-                                .map(is_readable_now)
-                                .unwrap_or(true)
-                            {
-                                notifications::notify_new_chapter(
-                                    &app,
-                                    &item.manga.title,
-                                    chapter.chapter.as_deref().unwrap_or("?"),
-                                );
+                match state.db.save_catalog(&item.manga.id, &item.preferred_language, &settings.content_ratings, &chapters) {
+                    Ok(added) if item.notify_enabled => {
+                        for index in added {
+                            let chapter = &chapters[index];
+                            if chapter.readable_at.as_deref().map(is_readable_now).unwrap_or(true) {
+                                notifications::notify_new_chapter(&app, &item.manga.title, chapter.chapter.as_deref().unwrap_or("?"));
                             }
                         }
-                        Ok(_) => {}
-                        Err(err) => errors.push(err.to_string()),
                     }
+                    Ok(_) => {}
+                    Err(err) => errors.push(err.to_string()),
                 }
             }
             Err(err) => errors.push(format!("{}: {err}", item.manga.title)),
@@ -244,11 +226,21 @@ pub async fn sync_all_followed(app: AppHandle, state: State<'_, AppState>) -> Co
 }
 
 #[tauri::command]
+pub async fn get_chapter_languages(state: State<'_, AppState>, manga_id: String) -> CommandResult<Vec<String>> {
+    state.client.chapter_languages(&manga_id).await.map_err(to_error)
+}
+
+#[tauri::command]
 pub fn get_chapters(
     state: State<'_, AppState>,
     manga_id: String,
     language: String,
+    chapter_id: Option<String>,
 ) -> CommandResult<Vec<Chapter>> {
+    let language = match chapter_id {
+        Some(id) => state.db.chapter_language(&manga_id, &id).map_err(to_error)?.unwrap_or(language),
+        None => language,
+    };
     state.db.chapters(&manga_id, &language).map_err(to_error)
 }
 
@@ -258,28 +250,30 @@ pub fn get_sync_status(state: State<'_, AppState>) -> SyncStatus {
 }
 
 #[tauri::command]
+pub async fn download_chapter_page(state: State<'_, AppState>, url: String) -> CommandResult<tauri::ipc::Response> {
+    if let Some(key) = url.strip_prefix("local-page:") {
+        let (id,index) = key.split_once('/').ok_or("Página inválida")?;
+        let bytes: Vec<u8> = state.db.conn.lock().unwrap().query_row("SELECT data FROM local_pages WHERE chapter_id=?1 AND page_index=?2", rusqlite::params![id,index], |r| r.get(0)).map_err(to_error)?;
+        return Ok(tauri::ipc::Response::new(bytes));
+    }
+    state.cache.chapter_page(&state.client, &url, true).await.map(tauri::ipc::Response::new).map_err(to_error)
+}
+
+#[tauri::command]
+pub async fn cache_chapter_page(state: State<'_, AppState>, url: String) -> CommandResult<()> {
+    state.cache.chapter_page(&state.client, &url, false).await.map(|_| ()).map_err(to_error)
+}
+
+#[tauri::command]
 pub async fn get_chapter_pages(
     state: State<'_, AppState>,
     chapter_id: String,
 ) -> CommandResult<Vec<String>> {
-    let cache_key = format!("at-home:{chapter_id}");
-    if let Some(cached) = state.cache.get(&cache_key).map_err(to_error)? {
-        return serde_json::from_str(&cached).map_err(to_error);
+    if chapter_id.starts_with("local-") {
+        let pages: u32 = state.db.conn.lock().unwrap().query_row("SELECT pages FROM chapters WHERE id=?1",[&chapter_id],|r| r.get(0)).map_err(to_error)?;
+        return Ok((0..pages).map(|i|format!("local-page:{chapter_id}/{i}")).collect());
     }
-    let pages = state
-        .client
-        .get_chapter_pages(&chapter_id)
-        .await
-        .map_err(to_error)?;
-    state
-        .cache
-        .set(
-            &cache_key,
-            &serde_json::to_string(&pages).map_err(to_error)?,
-            15 * 60,
-        )
-        .map_err(to_error)?;
-    Ok(pages)
+    state.client.get_chapter_pages(&chapter_id).await.map_err(to_error)
 }
 
 #[tauri::command]
@@ -368,8 +362,14 @@ pub async fn cache_manga_cover(
 }
 
 #[tauri::command]
-pub fn get_settings(state: State<'_, AppState>) -> CommandResult<AppSettings> {
-    state.db.get_settings().map_err(to_error)
+pub fn get_settings(state: State<'_, AppState>, include_accounts: Option<bool>) -> CommandResult<AppSettings> {
+    let mut settings = state.db.get_settings().map_err(to_error)?;
+    if include_accounts == Some(false) { settings.api_token = None; return Ok(settings); }
+    settings.api_token = secure_store::get("api_token")
+        .map_err(to_error)?
+        .map(|_| "configured".to_string())
+        .or_else(|| secure_store::mangadex_environment_token().map(|_| "environment".to_string()));
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -377,17 +377,63 @@ pub fn update_settings(
     state: State<'_, AppState>,
     settings: serde_json::Value,
 ) -> CommandResult<()> {
-    state
-        .db
-        .update_settings(settings.clone())
-        .map_err(to_error)?;
     if let Some(api_token) = settings.get("api_token") {
-        if api_token.is_null() || api_token.as_str().unwrap_or("").is_empty() {
-            state.client.set_api_token(None);
-        } else if let Some(token) = api_token.as_str() {
-            state.client.set_api_token(Some(token.to_string()));
+        if !matches!(api_token.as_str(), Some("configured" | "environment")) {
+            if api_token.is_null() || api_token.as_str().unwrap_or("").trim().is_empty() {
+                secure_store::delete("api_token").map_err(to_error)?;
+                state
+                    .client
+                    .set_api_token(secure_store::get_mangadex_api_token().map_err(to_error)?);
+            } else if let Some(token) = api_token.as_str() {
+                secure_store::set("api_token", token.trim()).map_err(to_error)?;
+                state.client.set_api_token(Some(token.trim().to_string()));
+            }
         }
     }
+    let mut safe_settings = settings;
+    if let Some(map) = safe_settings.as_object_mut() {
+        map.remove("api_token");
+    }
+    state.db.update_settings(safe_settings).map_err(to_error)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_mangadex_account_status() -> CommandResult<mangadex::MangaDexAccountStatus> {
+    mangadex::manga_dex_account_status().map_err(to_error)
+}
+
+#[tauri::command]
+pub fn save_mangadex_credentials(
+    state: State<'_, AppState>,
+    client_id: String,
+    client_secret: String,
+    username: String,
+    password: String,
+) -> CommandResult<()> {
+    mangadex::save_manga_dex_account(mangadex::MangaDexAccountCredentials {
+        client_id,
+        client_secret,
+        username,
+        password,
+    })
+    .map_err(to_error)?;
+    state.client.clear_auth_invalid();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn test_mangadex_connection(
+    state: State<'_, AppState>,
+) -> CommandResult<mangadex::MangaDexAccountStatus> {
+    mangadex::test_manga_dex_connection_with_client(&state.client).await
+}
+
+#[tauri::command]
+pub fn disconnect_mangadex(state: State<'_, AppState>) -> CommandResult<()> {
+    mangadex::disconnect_manga_dex().map_err(to_error)?;
+    state.client.set_api_token(None);
+    state.client.clear_auth_invalid();
     Ok(())
 }
 
@@ -398,7 +444,7 @@ pub fn get_mal_auth_status(state: State<'_, AppState>) -> CommandResult<MalAuthS
         .get_setting("mal_client_id")
         .map_err(to_error)?
         .or_else(|| std::env::var("MAL_CLIENT_ID").ok());
-    let access_token = state.db.get_setting("mal_access_token").map_err(to_error)?;
+    let access_token = secure_store::get("mal_access_token").map_err(to_error)?;
     let expires_at = state
         .db
         .get_setting("mal_token_expires_at")
@@ -445,9 +491,7 @@ pub async fn refresh_mal_token(state: State<'_, AppState>) -> CommandResult<MalO
         .map_err(to_error)?
         .or_else(|| std::env::var("MAL_CLIENT_ID").ok())
         .ok_or_else(|| "MyAnimeList Client ID is required".to_string())?;
-    let refresh_token = state
-        .db
-        .get_setting("mal_refresh_token")
+    let refresh_token = secure_store::get("mal_refresh_token")
         .map_err(to_error)?
         .ok_or_else(|| "MyAnimeList refresh token is not available".to_string())?;
 
@@ -467,14 +511,8 @@ pub async fn refresh_mal_token(state: State<'_, AppState>) -> CommandResult<MalO
 
 #[tauri::command]
 pub fn disconnect_mal(state: State<'_, AppState>) -> CommandResult<()> {
-    state
-        .db
-        .remove_setting("mal_access_token")
-        .map_err(to_error)?;
-    state
-        .db
-        .remove_setting("mal_refresh_token")
-        .map_err(to_error)?;
+    secure_store::delete("mal_access_token").map_err(to_error)?;
+    secure_store::delete("mal_refresh_token").map_err(to_error)?;
     state
         .db
         .remove_setting("mal_token_expires_at")
@@ -506,15 +544,9 @@ fn save_mal_tokens(
         .db
         .set_setting("mal_client_id", client_id)
         .map_err(to_error)?;
-    state
-        .db
-        .set_setting("mal_access_token", &tokens.access_token)
-        .map_err(to_error)?;
+    secure_store::set("mal_access_token", &tokens.access_token).map_err(to_error)?;
     if let Some(refresh_token) = tokens.refresh_token {
-        state
-            .db
-            .set_setting("mal_refresh_token", &refresh_token)
-            .map_err(to_error)?;
+        secure_store::set("mal_refresh_token", &refresh_token).map_err(to_error)?;
     }
     state
         .db
@@ -524,10 +556,8 @@ fn save_mal_tokens(
 }
 
 #[tauri::command]
-pub async fn get_mal_user(state: State<'_, AppState>) -> CommandResult<MalUser> {
-    let token = state
-        .db
-        .get_setting("mal_access_token")
+pub async fn get_mal_user() -> CommandResult<MalUser> {
+    let token = secure_store::get("mal_access_token")
         .map_err(to_error)?
         .ok_or_else(|| "MyAnimeList is not connected".to_string())?;
 
@@ -535,10 +565,8 @@ pub async fn get_mal_user(state: State<'_, AppState>) -> CommandResult<MalUser> 
 }
 
 #[tauri::command]
-pub async fn get_mal_user_mangalist(state: State<'_, AppState>) -> CommandResult<Vec<MalListItem>> {
-    let token = state
-        .db
-        .get_setting("mal_access_token")
+pub async fn get_mal_user_mangalist() -> CommandResult<Vec<MalListItem>> {
+    let token = secure_store::get("mal_access_token")
         .map_err(to_error)?
         .ok_or_else(|| "MyAnimeList is not connected".to_string())?;
 
@@ -546,10 +574,8 @@ pub async fn get_mal_user_mangalist(state: State<'_, AppState>) -> CommandResult
 }
 
 #[tauri::command]
-pub async fn get_mal_ranking(state: State<'_, AppState>) -> CommandResult<Vec<MalRankingManga>> {
-    let token = state
-        .db
-        .get_setting("mal_access_token")
+pub async fn get_mal_ranking() -> CommandResult<Vec<MalRankingManga>> {
+    let token = secure_store::get("mal_access_token")
         .map_err(to_error)?
         .ok_or_else(|| "MyAnimeList is not connected".to_string())?;
 
@@ -558,15 +584,12 @@ pub async fn get_mal_ranking(state: State<'_, AppState>) -> CommandResult<Vec<Ma
 
 #[tauri::command]
 pub async fn update_mal_list_status(
-    state: State<'_, AppState>,
     manga_id: i64,
     status: String,
     num_chapters_read: i32,
     score: Option<i32>,
 ) -> CommandResult<()> {
-    let token = state
-        .db
-        .get_setting("mal_access_token")
+    let token = secure_store::get("mal_access_token")
         .map_err(to_error)?
         .ok_or_else(|| "MyAnimeList is not connected".to_string())?;
 
@@ -643,4 +666,126 @@ pub fn add_manga_history(state: State<'_, AppState>, manga_id: String) -> Comman
 #[tauri::command]
 pub fn get_history(state: State<'_, AppState>) -> CommandResult<Vec<HistoryEntry>> {
     state.db.get_history().map_err(to_error)
+}
+
+#[tauri::command]
+pub fn clear_history(state: State<'_, AppState>) -> CommandResult<()> {
+    state.db.clear_history().map_err(to_error)
+}
+
+#[tauri::command]
+pub fn mark_previous_chapters_read(
+    state: State<'_, AppState>,
+    manga_id: String,
+    language: String,
+    chapter_id: String,
+) -> CommandResult<Vec<String>> {
+    state
+        .db
+        .mark_previous_chapters_read(&manga_id, &language, &chapter_id)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn get_scanlator_groups(
+    state: State<'_, AppState>,
+    manga_id: String,
+    language: String,
+) -> CommandResult<Vec<String>> {
+    state
+        .db
+        .get_scanlator_groups(&manga_id, &language)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn toggle_chapter_bookmark(
+    state: State<'_, AppState>,
+    chapter_id: String,
+) -> CommandResult<bool> {
+    state
+        .db
+        .toggle_chapter_bookmark(&chapter_id)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn set_chapter_page_offset(
+    state: State<'_, AppState>,
+    chapter_id: String,
+    page_offset: i64,
+) -> CommandResult<()> {
+    state
+        .db
+        .set_chapter_page_offset(&chapter_id, page_offset)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn resolve_reader_preferences(
+    state: State<'_, AppState>,
+    manga_id: String,
+) -> CommandResult<ResolvedReaderPreferences> {
+    state
+        .db
+        .resolve_reader_preferences(&manga_id)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn save_manga_preferences(
+    state: State<'_, AppState>,
+    preferences: MangaPreferences,
+) -> CommandResult<()> {
+    state
+        .db
+        .save_manga_preferences(&preferences)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn delete_manga_preferences(state: State<'_, AppState>, manga_id: String) -> CommandResult<()> {
+    state
+        .db
+        .delete_manga_preferences(&manga_id)
+        .map_err(to_error)
+}
+
+#[tauri::command]
+pub fn list_sources() -> Vec<crate::sources::SourceMetadata> {
+    let client = std::sync::Arc::new(
+        crate::mangadex::MangaDexClient::new("Mangaba/0.2.0".to_string(), None)
+            .unwrap_or_else(|_| panic!("failed to init mangadex client")),
+    );
+    let mut registry = crate::sources::SourceRegistry::new();
+    registry.register(std::sync::Arc::new(crate::sources::MangaDexConnector::new(
+        client,
+    )));
+    registry.list()
+}
+
+#[tauri::command]
+pub fn last_reading_position(state: State<'_, AppState>) -> CommandResult<Option<crate::models::LastReadingPosition>> {
+    state.db.last_reading_position().map_err(to_error)
+}
+
+#[cfg(all(target_os = "android", feature = "android-mal-validation"))]
+#[tauri::command]
+pub async fn sync_android_mal_progress(state: State<'_, AppState>, manga_id: String, chapter: u32) -> CommandResult<()> {
+    let token = secure_store::get("mal_access_token").map_err(to_error)?
+        .ok_or_else(|| "Conecte sua conta MyAnimeList".to_string())?;
+    let manga = state.client.get_manga(&manga_id).await.map_err(to_error)?;
+    let id = manga.mal_id.ok_or_else(|| "Este mangá não tem vínculo com o MyAnimeList".to_string())?;
+    reqwest::Client::new()
+        .patch(format!("https://api.myanimelist.net/v2/manga/{id}/my_list_status"))
+        .bearer_auth(token)
+        .form(&[("num_chapters_read", chapter)])
+        .send().await.map_err(to_error)?.error_for_status().map_err(to_error)?;
+    Ok(())
+}
+
+
+#[tauri::command]
+pub async fn manga_credits(state: State<'_, AppState>, manga_id: String) -> CommandResult<Vec<(String,String,String)>> {
+    state.client.credits(&manga_id).await.map_err(to_error)
 }

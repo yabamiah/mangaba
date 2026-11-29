@@ -1,3 +1,6 @@
+import { AndroidShell } from "../components/AndroidShell";
+import { ContinueReading } from "../pages/ContinueReading";
+import { isAndroid } from "./android";
 import { useEffect, useState } from "react";
 import { AppShell } from "../components/AppShell";
 import { DashboardPage } from "../pages/Dashboard";
@@ -7,42 +10,40 @@ import { MangaPage } from "../pages/Manga";
 import { ReaderPage } from "../pages/Reader";
 import { SearchPage } from "../pages/Search";
 import { SettingsPage } from "../pages/Settings";
-import type { RouteState } from "./navigation";
-import { ApiTokenDialog } from "../components/ApiTokenDialog";
+import { ProfilePage } from "../pages/Profile";
+import { locationForRoute, routeFromLocation, type RouteState } from "./navigation";
 import { api } from "../lib/api";
 
 export function App() {
-  const [route, setRoute] = useState<RouteState>({ page: "home" });
+  const [route, setRoute] = useState<RouteState>(() => routeFromLocation(window.location));
   const [mangaTitle, setMangaTitle] = useState<string | undefined>();
-  const [showTokenDialog, setShowTokenDialog] = useState(false);
-  const [checkingToken, setCheckingToken] = useState(true);
-
-  // Initial check for API token
   useEffect(() => {
-    async function checkToken() {
-      try {
-        const settings = await api.getSettings();
-        if (!settings.api_token) {
-          setShowTokenDialog(true);
-        }
-      } catch {
-        setShowTokenDialog(true);
-      } finally {
-        setCheckingToken(false);
+    const onPopState = () => {
+      const next = routeFromLocation(window.location);
+      if (route.page === "profile" && next.page !== "profile" && !window.dispatchEvent(new Event("mangaba:leave-profile",{cancelable:true}))) {
+        window.history.pushState(null,"",locationForRoute(route));
+        return;
       }
-    }
-    void checkToken();
-  }, []);
+      setRoute(next);
+    };
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("hashchange", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("hashchange", onPopState);
+    };
+  }, [route]);
 
   // Theme initialization: apply dark class based on saved setting + system preference
   useEffect(() => {
     async function initTheme() {
       try {
         const settings = await api.getSettings();
+        localStorage.setItem("mangaba.theme", settings.theme);
         applyTheme(settings.theme);
       } catch {
-        // Outside Tauri or settings not available — use system preference
-        applyTheme("system");
+        // Outside Tauri or settings not available — use stored theme or system preference
+        applyTheme(localStorage.getItem("mangaba.theme") || "system");
       }
     }
 
@@ -77,16 +78,22 @@ export function App() {
   }, []);
 
   const navigate = (next: RouteState) => {
+    if(route.page==="profile" && next.page!=="profile" && !window.dispatchEvent(new Event("mangaba:leave-profile",{cancelable:true}))) return;
     // Clear manga title when navigating away from manga/reader
     if (next.page !== "manga" && next.page !== "reader") {
       setMangaTitle(undefined);
+    }
+    if (isAndroid && next.page === "reader" && route.page === "reader") {
+      window.history.replaceState(null, "", locationForRoute(next));
+    } else {
+      window.history.pushState(null, "", locationForRoute(next));
     }
     setRoute(next);
   };
 
   const openManga = (mangaId: string) => navigate({ ...route, page: "manga", mangaId, fromPage: route.page });
-  const openReader = (chapterId: string) =>
-    setRoute((current) => ({ ...current, page: "reader", chapterId }));
+  const openReader = (chapterId: string, mangaId?: string) =>
+    navigate({ ...route, page: "reader", chapterId, mangaId: mangaId ?? route.mangaId });
 
   const pageKey = route.page === "manga"
     ? `manga-${route.mangaId}`
@@ -94,44 +101,54 @@ export function App() {
       ? `reader-${route.chapterId}`
       : route.page;
 
+  const Shell = isAndroid ? AndroidShell : AppShell;
   return (
-    <AppShell mangaTitle={mangaTitle} onNavigate={navigate} route={route}>
-      <div className="soft-enter pb-24 md:pb-0" key={pageKey}>
-        {route.page === "search" && <SearchPage initialQuery={route.searchQuery} onOpenManga={openManga} />}
-        {route.page === "home" && (
-          <DashboardPage
+    <Shell mangaTitle={mangaTitle} onNavigate={navigate} route={route}>
+      <div className={route.page === "reader" ? "reader-route" : isAndroid ? "" : "soft-enter pb-24 md:pb-0"} key={pageKey}>
+        {route.page === "search" && <SearchPage key={route.creditId} creditId={route.creditId} creditName={route.creditName} creditRole={route.creditRole} clearCredit={() => navigate({page:"search",searchQuery:""})} initialQuery={route.searchQuery} onOpenManga={openManga} />}
+        {isAndroid && route.page === "home" && (
+          <ContinueReading
+            onRead={openReader}
+            onLibrary={() => navigate({ page: "library" })}
             onOpenManga={openManga}
-            onSearch={(query) => setRoute({ page: "search", searchQuery: query })}
-            onOpenHistory={(date) => setRoute({ page: "history", historyDate: date })}
           />
         )}
-        {route.page === "library" && <LibraryPage onOpenManga={openManga} onSearch={() => setRoute({ page: "search" })} />}
+        {!isAndroid && route.page === "home" && (
+          <DashboardPage
+            onOpenManga={openManga}
+            onOpenChapter={openReader}
+            onSearch={(query) => navigate({ page: "search", searchQuery: query })}
+            onOpenHistory={(date) => navigate({ page: "history", historyDate: date })}
+          />
+        )}
+        {route.page === "library" && <LibraryPage onOpenManga={openManga} onSearch={() => navigate({ page: "search" })} onOpenSync={() => navigate({ page: "settings", settingsTab: "sync" })} />}
         {route.page === "manga" && route.mangaId && (
           <MangaPage
             mangaId={route.mangaId}
             onBack={() => navigate({ ...route, page: route.fromPage || "search", mangaId: undefined, chapterId: undefined })}
+            onAuthor={(creditId,creditName,creditRole) => navigate({page:"search",creditId,creditName,creditRole,searchQuery:""})}
             onOpenReader={openReader}
             onTitleLoaded={setMangaTitle}
           />
         )}
         {route.page === "reader" && route.chapterId && (
           <ReaderPage
+            key={route.chapterId}
+            onOpenLibrary={() => navigate({ page: "library" })}
             chapterId={route.chapterId}
             mangaId={route.mangaId}
             onBack={() =>
-              route.mangaId
+              isAndroid && window.history.length > 1 ? window.history.back() : route.mangaId
                 ? navigate({ ...route, page: "manga", chapterId: undefined })
                 : navigate({ ...route, page: "library", chapterId: undefined })
             }
             onOpenChapter={openReader}
           />
         )}
-        {route.page === "history" && <HistoryPage date={route.historyDate} />}
-        {route.page === "settings" && <SettingsPage />}
+        {route.page === "history" && <HistoryPage date={route.historyDate} onClearDate={() => navigate({ page: "history" })} />}
+        {route.page === "settings" && <SettingsPage initialTab={route.settingsTab} />}
+        {route.page === "profile" && <ProfilePage onOpenManga={openManga} onNavigate={navigate} />}
       </div>
-      {!checkingToken && showTokenDialog && (
-        <ApiTokenDialog onSaved={() => setShowTokenDialog(false)} />
-      )}
-    </AppShell>
+    </Shell>
   );
 }

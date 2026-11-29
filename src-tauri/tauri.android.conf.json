@@ -1,0 +1,7 @@
+{
+  "identifier": "app.mangaba.android",
+  "app": {
+    "security": {"capabilities":["main","android-scanner"]},
+    "windows": [{ "title": "Mangaba" }]
+  }
+}

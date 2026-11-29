@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "theme": {
+    "accent": "#2d6a4f",
+    "mode": "light",
+    "radius": "sm",
+    "font": "sans",
+    "background": {
+      "type": "color",
+      "value": "#eef2ee",
+      "image": null,
+      "overlay": 0.3,
+      "blur": 2
+    }
+  },
+  "banner": {
+    "type": "gradient",
+    "src": null,
+    "position": "center 30%"
+  },
+  "avatar": {
+    "src": null,
+    "fallback": "initials"
+  },
+  "sidebar": ["status", "achievements", "links"],
+  "blocks": [
+    {
+      "id": "about",
+      "type": "about",
+      "visible": true,
+      "title": "Coleção Multi-Grade",
+      "markdown": "Acompanhando séries em andamento e fila de leitura."
+    },
+    {
+      "id": "reading",
+      "type": "mangaGrid",
+      "visible": true,
+      "title": "Lendo atualmente",
+      "source": "reading",
+      "limit": 10,
+      "columns": 5
+    },
+    {
+      "id": "plan_to_read",
+      "type": "mangaGrid",
+      "visible": true,
+      "title": "Fila de leitura",
+      "source": "plan_to_read",
+      "limit": 6,
+      "columns": 3
+    }
+  ]
+}

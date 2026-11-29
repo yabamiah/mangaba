@@ -1,0 +1,27 @@
+{
+  "description": "Brand new empty local database with zero manga, zero chapters, zero favorites, zero ratings, and no MangaDex token.",
+  "identity": {
+    "username": "Leitor Mangaba",
+    "handle": "@leitor",
+    "status": "online",
+    "location": "Brasil",
+    "joinedAt": "2026-11-01T12:00:00Z",
+    "gender": null,
+    "birthday": null,
+    "links": []
+  },
+  "mangadex": {
+    "configured": false,
+    "connected": false,
+    "client_id": null,
+    "username": null
+  },
+  "manga": [],
+  "history": [],
+  "favorites": {
+    "manga": [],
+    "characters": [],
+    "authors": [],
+    "groups": []
+  }
+}

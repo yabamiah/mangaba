@@ -1,0 +1,47 @@
+{
+  "description": "MangaDex connected seed with valid token status, remote reading statuses across all 6 categories, followed manga, and followed scanlator groups synced into SQLite.",
+  "mangadex": {
+    "configured": true,
+    "connected": true,
+    "client_id": "mangaba-personal-client",
+    "username": "leitor_mangaba"
+  },
+  "remoteStatuses": {
+    "m-read-01": "reading",
+    "m-read-02": "reading",
+    "m-comp-01": "completed",
+    "m-hold-01": "on_hold",
+    "m-drop-01": "dropped",
+    "m-plan-01": "plan_to_read",
+    "m-reread-01": "re_reading",
+    "m-md-extra-01": "reading"
+  },
+  "remoteExtraManga": [
+    {
+      "id": "m-md-extra-01",
+      "title": "Apothecary Diaries",
+      "author": "Natsu Hyuuga",
+      "reading_status": "reading",
+      "chapters_read": 34,
+      "volumes_read": 4,
+      "total_chapters": 76,
+      "user_score": 9.5,
+      "cover_url": "/mock-covers/m-29.png",
+      "updated_at": "2026-11-22T21:15:00Z"
+    }
+  ],
+  "remoteFavorites": {
+    "groups": [
+      {
+        "id": "fav-g-md-1",
+        "category": "groups",
+        "target_id": "grp-md-synced",
+        "name": "MangaDex Official Sync Group",
+        "subtitle": "Sincronizado via MangaDex",
+        "image_url": null,
+        "source": "mangadex",
+        "sort_order": 3
+      }
+    ]
+  }
+}

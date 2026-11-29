@@ -93,6 +93,8 @@ export interface LastRead {
   chapterNumber: number | string;
   /** URL da capa para o banner (opcional — fallback para gradiente) */
   coverUrl?: string;
+  mangaId?: string;
+  chapterId?: string;
 }
 
 /** Estado da sincronização com o MangaDex */
@@ -128,6 +130,12 @@ export interface DashboardLabels {
   stat_mal_plan_to_read?: string;
   volumes?: string;
   chapterContinue?: (chapter: string | number) => string;
+  heroKicker?: string;
+  heroContinue?: string;
+  heroEmptyKicker?: string;
+  heroEmptyTitle?: string;
+  heroEmptyDescription?: string;
+  heroChapterLibrary?: (chapter: string | number, count: number) => string;
   noWeeklyActivity?: string;
   unreadCount?: (count: number) => string;
   allCaughtUp?: string;
@@ -169,6 +177,8 @@ export interface DashboardProps {
   onSearch?: (prefill?: string) => void;
   /** Navega para a tela de detalhes/leitor do mangá */
   onMangaClick?: (manga: UnreadManga) => void;
+  /** Abre diretamente o último capítulo lido */
+  onContinueReading?: (chapterId: string, mangaId?: string) => void;
   /** Dispara sincronização manual */
   onSync?: () => void;
   /** Dispara clique num dia do calendário */
@@ -230,6 +240,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   labels = {},
   onSearch,
   onMangaClick,
+  onContinueReading,
   onSync,
   onDateClick,
   className,
@@ -256,6 +267,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
     daysAgo: (count: number) => `há ${count} dias`,
     syncFailure: "Falha na sincronização",
     chapterContinue: (chapter: string | number) => `Capítulo ${chapter} · continuar leitura`,
+    heroKicker: "Continuar lendo",
+    heroContinue: "Continuar leitura",
+    heroEmptyKicker: "Sua próxima leitura",
+    heroEmptyTitle: "Encontre um novo mangá",
+    heroEmptyDescription: "Explore o catálogo e escolha seu próximo capítulo.",
+    heroChapterLibrary: (chapter, count) => `Capítulo ${chapter} · ${count} capítulos na biblioteca`,
     noWeeklyActivity: "Nenhuma atividade registrada nos últimos 7 dias.",
     unreadCount: (count: number) => `${count} não lidos`,
     allCaughtUp: "Tudo em dia. Nenhum capítulo novo no momento.",
@@ -276,13 +293,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return formatSyncTime(syncState.lastSyncedAt, l);
   }, [syncState, l]);
 
-  // URL do banner: capa do último mangá ou gradiente fallback
-  const bannerStyle: React.CSSProperties = lastRead?.coverUrl
-    ? { backgroundImage: `url(${lastRead.coverUrl})` }
-    : {};
-
-  const hasCover = !!lastRead?.coverUrl;
-
   return (
     <div
       className={cn(
@@ -292,33 +302,74 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
     >
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 w-full">
-        <div className="relative shadow-paper-float rounded-[2rem] overflow-hidden border border-border/50 bg-secondary/30 h-36 md:h-44 flex flex-col justify-between p-4 pb-10 md:p-6 md:pb-12 transition-all group">
-          {/* Banner */}
-          <div 
-            className={cn(
-              "absolute inset-0 pointer-events-none transition-transform duration-1000 group-hover:scale-105",
-              lastRead?.coverUrl 
-                ? "bg-cover bg-center" 
-                : "bg-gradient-to-br from-orange-100 via-stone-200 to-blue-50 dark:from-orange-900/30 dark:via-stone-800 dark:to-blue-900/20 opacity-90"
-            )}
-            style={lastRead?.coverUrl ? { backgroundImage: `url(${lastRead.coverUrl})` } : undefined}
-          />
-          {lastRead?.coverUrl && (
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
+        <header className="mangaba-home-hero shadow-paper-float border border-border/50 transition-all group">
+          {lastRead?.coverUrl ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="mangaba-home-hero__backdrop"
+                style={{ backgroundImage: `url(${lastRead.coverUrl})` }}
+              />
+              <img
+                alt=""
+                className="mangaba-home-hero__cover"
+                src={lastRead.coverUrl}
+              />
+            </>
+          ) : null}
+          <div aria-hidden="true" className="mangaba-home-hero__shade" />
+
+          {lastRead ? (
+            <div className="mangaba-home-hero__info">
+              <p className="mangaba-home-hero__kicker">{l.heroKicker}</p>
+              <h1 className="mangaba-home-hero__title">{lastRead.mangaTitle}</h1>
+              <p className="mangaba-home-hero__description">
+                {l.heroChapterLibrary(lastRead.chapterNumber, stats.chaptersTotal)}
+              </p>
+              <button
+                className="mangaba-home-hero__cta"
+                onClick={() => {
+                  if (lastRead.chapterId) onContinueReading?.(lastRead.chapterId, lastRead.mangaId);
+                  else if (lastRead.mangaId) onMangaClick?.({
+                    id: lastRead.mangaId,
+                    title: lastRead.mangaTitle,
+                    unreadCount: 0,
+                    accentColor: "",
+                    coverUrl: lastRead.coverUrl,
+                  });
+                  else onSearch?.(lastRead.mangaTitle);
+                }}
+                type="button"
+              >
+                {l.heroContinue}
+              </button>
+            </div>
+          ) : (
+            <div className="mangaba-home-hero__info mangaba-home-hero__info--empty">
+              <p className="mangaba-home-hero__kicker">{l.heroEmptyKicker}</p>
+              <h1 className="mangaba-home-hero__title">{l.heroEmptyTitle}</h1>
+              <p className="mangaba-home-hero__description">{l.heroEmptyDescription}</p>
+              <button className="mangaba-home-hero__cta" onClick={() => onSearch?.()} type="button">
+                {l.btnSearch}
+              </button>
+            </div>
           )}
 
           {/* Sync Badge no canto superior direito do banner */}
           <button
             onClick={onSync}
-            className="absolute top-4 right-4 z-20 flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:bg-black/75"
+            className="mangaba-home-hero__sync"
           >
             <RefreshIcon className={cn("w-3.5 h-3.5", syncState.status === "syncing" && "animate-spin")} />
             <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">{syncLabel}</span>
           </button>
 
-          {/* Perfil do MAL no canto inferior esquerdo */}
+        </header>
+
+        {/* ── Conteúdo principal ── */}
+        <div className="relative mt-3 bg-card/95 backdrop-blur-xl border border-border/60 shadow-paper-float rounded-3xl p-6 md:p-8 z-20">
           {malUser && (
-            <div className="absolute bottom-4 left-4 md:bottom-6 md:left-6 z-20 flex items-center gap-2 rounded-full border border-white/25 bg-black/65 px-2.5 py-2 shadow-lg backdrop-blur-md">
+            <div className="mangaba-home-hero__mal-user">
               <img src={malUser.avatarUrl} alt={malUser.name} className="w-8 h-8 rounded-full border border-white/50 object-cover bg-black/50" />
               <div>
                 <p className="text-sm font-semibold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">{malUser.name}</p>
@@ -326,10 +377,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           )}
-        </div>
-
-        {/* ── Conteúdo principal ── */}
-        <div className="relative mt-3 bg-card/95 backdrop-blur-xl border border-border/60 shadow-paper-float rounded-3xl p-6 md:p-8 z-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
 
               {/* ── Coluna esquerda ── */}

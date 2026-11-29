@@ -90,21 +90,13 @@ export const MiniCalendar: React.FC<MiniCalendarProps> = ({
       <div className="flex items-center gap-1.5">
         <div className="w-2.5 h-2.5 rounded-[2px] bg-foreground shadow-sm" />
         <span className="text-[9px] uppercase tracking-wide text-muted-foreground font-mono">
-          Trabalhado
-        </span>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <div className="w-2.5 h-2.5 rounded-[2px] border border-border bg-card flex items-center justify-center">
-          <div className="w-1 h-1 rounded-full bg-primary" />
-        </div>
-        <span className="text-[9px] uppercase tracking-wide text-muted-foreground font-mono">
-          Descanso
+          Leitura registrada
         </span>
       </div>
       <div className="flex items-center gap-1.5">
         <div className="w-2.5 h-2.5 rounded-[2px] border border-border bg-secondary/50" />
-        <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70 font-mono">
-          Inativo
+        <span className="text-[9px] uppercase tracking-wide text-muted-foreground font-mono">
+          Sem registro
         </span>
       </div>
     </div>

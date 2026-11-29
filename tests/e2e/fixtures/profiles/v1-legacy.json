@@ -1,0 +1,37 @@
+{
+  "theme": {
+    "accent": "#4a7c59",
+    "radius": "md",
+    "background": {
+      "type": "color",
+      "value": "#f0ede6",
+      "image": null,
+      "overlay": 0.4,
+      "blur": 4
+    }
+  },
+  "banner": {
+    "type": "gradient",
+    "src": null
+  },
+  "avatar": "https://cdn.example.com/avatars/legacy-user.png",
+  "sidebar": ["status", "links"],
+  "blocks": [
+    {
+      "type": "about",
+      "title": "Minha Estante",
+      "markdown": "Leitor de **seinen** e *slice of life*."
+    },
+    {
+      "type": "mangaGrid",
+      "title": "Lendo agora",
+      "source": "reading",
+      "limit": 8,
+      "columns": 4
+    },
+    {
+      "type": "stats",
+      "show": ["statusCounts", "totalEntries", "chapters", "meanScore"]
+    }
+  ]
+}

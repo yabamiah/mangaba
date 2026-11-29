@@ -13,10 +13,14 @@ pub struct HistoryEntry {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/lib/bindings/")]
 pub struct MangaFilters {
+    pub author_id: Option<String>,
+    pub artist_id: Option<String>,
     pub original_language: Option<String>,
     pub status: Option<String>,
     pub content_ratings: Vec<String>,
     pub available_translated_language: Option<String>,
+    #[serde(default)]
+    pub included_tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -52,6 +56,8 @@ pub struct Manga {
     pub mal_id: Option<i64>,
     pub mal_score: Option<f64>,
     pub mal_status: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -92,6 +98,32 @@ pub struct Chapter {
     pub pages: Option<i64>,
     pub read: bool,
     pub is_new: bool,
+    pub bookmarked: bool,
+    pub page_offset: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub struct MangaPreferences {
+    pub manga_id: String,
+    pub reading_mode: Option<String>,
+    pub page_offset_default: Option<i64>,
+    pub crop_borders: Option<bool>,
+    pub filters_json: Option<String>,
+    pub bg_color: Option<String>,
+    pub direction: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub struct ResolvedReaderPreferences {
+    pub reading_mode: String,
+    pub page_offset_default: i64,
+    pub crop_borders: bool,
+    pub filters_json: String,
+    pub bg_color: String,
+    pub direction: String,
+    pub has_manga_override: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -121,6 +153,18 @@ pub struct AppSettings {
     pub mal_sync_on_complete: bool,
     pub mal_ask_before_sync: bool,
     pub mal_sync_score: bool,
+    pub chapters_hide_read: bool,
+    pub reader_crop_borders: bool,
+    pub reader_filters_json: String,
+    pub reader_bg_color: String,
+    pub reader_direction: String,
+    #[serde(default = "default_avg_minutes_per_chapter")]
+    #[ts(type = "number")]
+    pub avg_minutes_per_chapter: i32,
+}
+
+fn default_avg_minutes_per_chapter() -> i32 {
+    5
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -215,4 +259,12 @@ pub struct MalRankingItem {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MalRankingResponse {
     pub data: Vec<MalRankingItem>,
+}
+
+#[derive(serde::Serialize)]
+pub struct LastReadingPosition {
+    pub manga_id: String,
+    pub chapter_id: String,
+    pub title: String,
+    pub page: i64,
 }

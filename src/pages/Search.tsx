@@ -1,3 +1,4 @@
+import "flag-icons/css/flag-icons.min.css";
 import {
   Button,
   Input,
@@ -15,6 +16,10 @@ import { useToast } from "../components/Toast";
 interface SearchPageProps {
   onOpenManga: (mangaId: string) => void;
   initialQuery?: string;
+  creditId?: string;
+  creditName?: string;
+  creditRole?: string;
+  clearCredit: () => void;
 }
 
 const defaultFilters: MangaFilters = {
@@ -23,13 +28,26 @@ const defaultFilters: MangaFilters = {
   content_ratings: ["safe", "suggestive"],
 };
 
-export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
-  const [query, setQuery] = useState(initialQuery || "");
-  const [filters, setFilters] = useState(defaultFilters);
-  const [results, setResults] = useState<MangaResult[]>([]);
+export function SearchPage({ onOpenManga, initialQuery, creditId, creditName, creditRole, clearCredit }: SearchPageProps) {
+  const [query, setQuery] = useState(() => {
+    const saved = sessionStorage.getItem("search_query");
+    return initialQuery !== undefined ? initialQuery : (saved !== null ? saved : "");
+  });
+  const [filters, setFilters] = useState<MangaFilters>(() => {
+    const saved = sessionStorage.getItem("search_filters");
+    return saved ? JSON.parse(saved) : defaultFilters;
+  });
+  const [results, setResults] = useState<MangaResult[]>(() => {
+    const saved = sessionStorage.getItem("search_results");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [more,setMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [hasSearched, setHasSearched] = useState(() => {
+    const saved = sessionStorage.getItem("search_hasSearched");
+    return saved === "true";
+  });
   const [preferredLanguage, setPreferredLanguage] = useState("pt-br");
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -39,10 +57,28 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
   }, []);
 
   useEffect(() => {
-    if (initialQuery) {
+    sessionStorage.setItem("search_query", query);
+  }, [query]);
+
+  useEffect(() => {
+    sessionStorage.setItem("search_filters", JSON.stringify(filters));
+  }, [filters]);
+
+  useEffect(() => {
+    sessionStorage.setItem("search_results", JSON.stringify(results));
+  }, [results]);
+
+  useEffect(() => {
+    sessionStorage.setItem("search_hasSearched", String(hasSearched));
+  }, [hasSearched]);
+
+  useEffect(() => {
+    if (creditId) { void runSearch(""); return; }
+    if (initialQuery !== undefined) {
+      setQuery(initialQuery);
       void runSearch(initialQuery);
     }
-  }, [initialQuery]);
+  }, [initialQuery, creditId, creditName]);
 
   const originalLanguageOptions = [
     { value: "", label: t("search.language.all") },
@@ -53,15 +89,33 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
   ];
 
   const translatedLanguageOptions = [
-    { value: "pt-br", label: "Brazilian Portuguese" },
-    { value: "en", label: "English" },
-    { value: "zh", label: "Simplified Chinese" },
-    { value: "zh-hk", label: "Traditional Chinese" },
-    { value: "es", label: "Castilian Spanish" },
-    { value: "es-la", label: "Latin American Spanish" },
-    { value: "ja-ro", label: "Romanized Japanese" },
-    { value: "ko-ro", label: "Romanized Korean" },
-    { value: "zh-ro", label: "Romanized Chinese" },
+    { value: "pt-br", flag: "br", label: "Português (BR)" },
+    { value: "en", flag: "us", label: "English" },
+    { value: "es", flag: "es", label: "Español" },
+    { value: "es-la", flag: "mx", label: "Español (LA)" },
+    { value: "zh", flag: "cn", label: "中文 (简体)" },
+    { value: "zh-hk", flag: "hk", label: "中文 (繁體)" },
+    { value: "ja-ro", flag: "jp", label: "日本語 (Romaji)" },
+    { value: "ko-ro", flag: "kr", label: "한국어 (Romaji)" },
+  ];
+
+  const genreOptions = [
+    { value: "", label: "Todos os gêneros" },
+    { value: "b9af3a63-f058-46de-a9a0-e0c13906197a", label: "Drama" },
+    { value: "3b60b75c-a2d7-4860-ab56-05f391bbb889", label: "Psicologia" },
+    { value: "391b0423-d847-456f-aff0-8b0cfc03066b", label: "Ação" },
+    { value: "87cc87cd-a395-47af-b27a-93258283bbc6", label: "Aventura" },
+    { value: "4d32cc48-9f00-4cca-9b5a-a399f226f54b", label: "Comédia" },
+    { value: "cdc58593-87dd-415e-bbc0-2ec27bf404cc", label: "Fantasia" },
+    { value: "cdad7e68-1419-41dd-bdce-27753074a640", label: "Terror" },
+    { value: "ee968100-4191-4968-93d3-f82d72be7e46", label: "Mistério" },
+    { value: "423e2eae-a7a2-4a8b-ac03-a8351462d71d", label: "Romance" },
+    { value: "256c8bd9-4904-4360-bf4f-508a76d67183", label: "Ficção Científica" },
+    { value: "e5301a23-ebd9-49dd-a0cb-2add944c7fe9", label: "Slice of Life" },
+    { value: "69964a64-2f90-4d33-beeb-f3ed2875eb4c", label: "Esportes" },
+    { value: "eabc5b4c-6aff-42f3-b657-3e90cbd00b75", label: "Sobrenatural" },
+    { value: "07251805-a27e-4d59-b488-f0bfbec15168", label: "Suspense" },
+    { value: "f8f62932-27da-4fe4-8ee1-6779a8c5edba", label: "Tragédia" },
   ];
 
   const statusOptions = [
@@ -72,18 +126,23 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
     { value: "cancelled", label: t("search.status.cancelled") },
   ] satisfies Array<{ value: NonNullable<MangaFilters["status"]>; label: string }>;
 
-  async function runSearch(overrideQuery?: string) {
+  async function runSearch(overrideQuery?: string, append = false) {
     const activeQuery = typeof overrideQuery === "string" ? overrideQuery : query;
     setLoading(true);
     setError(null);
     setHasSearched(true);
     try {
       const directId = extractMangaDexId(activeQuery);
-      if (directId) {
+      if (directId && !creditId) {
         const manga = activeQuery.includes("mangadex.org") ? await api.getMangaByUrl(activeQuery) : await api.getManga(directId);
         setResults([manga]);
       } else {
-        setResults(await api.searchManga(activeQuery, { ...filters, available_translated_language: preferredLanguage }, 0, 20));
+        const scope = creditId ? { [creditRole === "artist" ? "artist_id" : "author_id"]:creditId } : {available_translated_language:preferredLanguage};
+        const items = creditId === "local"
+          ? await api.localAuthorTitles(creditName ?? "", activeQuery)
+          : await api.searchManga(activeQuery,{...filters,...scope},append ? results.length : 0,20);
+        setResults(previous=>append ? [...previous,...items] : items);
+        setMore(!!creditId && creditId !== "local" && items.length === 20);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -124,24 +183,57 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
       </div>
 
       <div className="mangaba-filter-bar">
-        <span className="mangaba-filter-label">{t("search.filters")}</span>
+          {creditId && <Button variant="outline" size="sm" onClick={clearCredit}>Autor: {creditName} ×</Button>}
+          <span className="mangaba-filter-label">{t("search.filters")}</span>
+        {!creditId && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Idioma">
+            {translatedLanguageOptions.map((option) => {
+              const active = preferredLanguage === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  title={option.label}
+                  aria-label={option.label}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPreferredLanguage(option.value);
+                    void api.updateSettings({ default_language: option.value });
+                  }}
+                  className={`inline-flex items-center justify-center rounded-lg px-2 py-1.5 border transition-colors ${
+                    active
+                      ? "border-[var(--accent,#ae5941)] bg-[var(--accent,#ae5941)]/15"
+                      : "border-[var(--border-light)] bg-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <span aria-hidden="true" className={`fi fi-${option.flag} inline-block rounded-sm text-base`} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {creditId !== "local" && <>
         <select
           className="mangaba-select"
+          aria-label="Gênero"
           onChange={(event) => {
-            const lang = event.target.value;
-            setPreferredLanguage(lang);
-            void api.updateSettings({ default_language: lang });
+            const tag = event.target.value;
+            setFilters((current) => ({ ...current, included_tags: tag ? [tag] : [] }));
           }}
-          value={preferredLanguage}
+          value={filters.included_tags?.[0] ?? ""}
         >
-          {translatedLanguageOptions.map((option) => <option key={option.value} value={option.value}>Ler em: {option.label}</option>)}
+          {genreOptions.map((option) => (
+            <option key={option.value || "all"} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
         <select
           className="mangaba-select"
           onChange={(event) => setFilters((current) => ({ ...current, original_language: event.target.value }))}
           value={filters.original_language ?? ""}
         >
-          {originalLanguageOptions.map((option) => <option key={option.value || "all"} value={option.value}>Origem: {option.label}</option>)}
+          {originalLanguageOptions.map((option) => <option key={option.value || "all"} value={option.value}>{t("search.origin", { origin: option.label })}</option>)}
         </select>
         <select
           className="mangaba-select"
@@ -157,11 +249,15 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
         >
           {(["safe", "suggestive", "erotica", "pornographic"] as const).map((rating) => <option key={rating} value={rating}>{t(`search.content.${rating}`)}</option>)}
         </select>
+        </>}
         <Button
           className="ml-auto"
           onClick={() => {
+            if (creditId) clearCredit();
             setFilters(defaultFilters);
             setQuery("");
+            setResults([]);
+            setHasSearched(false);
           }}
           size="sm"
           variant="outline"
@@ -195,15 +291,15 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
           <EmptyState  description={t("search.idle_description")} title={t("search.idle_title")} />
         )}
         {!loading && results.map((manga) => (
-          <button className="mangaba-result-row focus-ring" key={manga.id} onClick={() => onOpenManga(manga.id)} type="button">
+          <div className="mangaba-result-row" key={manga.id}>
             <span className="mangaba-result-cover"><MangaCover src={manga.cover_url} title={manga.title} /></span>
-            <span className="mangaba-result-body">
+            <button className="mangaba-result-body focus-ring text-left" onClick={() => onOpenManga(manga.id)} type="button">
               <span className="mangaba-result-title">{manga.title}</span>
               <span className="mangaba-result-meta">
                 {manga.author ?? t("common.unknown_author")} · {manga.original_language ?? t("common.unknown")}<br />
                 {t("search.status_label", { status: manga.status })}
               </span>
-            </span>
+            </button>
             <Button
               onClick={(event) => {
                 event.stopPropagation();
@@ -215,9 +311,10 @@ export function SearchPage({ onOpenManga, initialQuery }: SearchPageProps) {
               {manga.followed ? <Heart className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {manga.followed ? t("search.following") : t("search.follow")}
             </Button>
-          </button>
+          </div>
         ))}
         </div>
+      {more && !loading && <Button onClick={()=>void runSearch(undefined,true)}>Carregar mais</Button>}
     </section>
   );
 }

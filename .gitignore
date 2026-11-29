@@ -5,3 +5,4 @@ node_modules/
 /src-tauri/target/
 bun.lock
 bun.lockb
+/test.db

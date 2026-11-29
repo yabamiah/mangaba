@@ -1,0 +1,10 @@
+{
+  "description": "Rich local SQLite library identical to rich-local-no-ratings.json except 3 manga have explicit user_score values [9.0, 8.0, 10.0] -> meanScore = 9.0.",
+  "extends": "rich-local-no-ratings.json",
+  "scores": {
+    "m-read-01": 9.0,
+    "m-read-02": 8.0,
+    "m-comp-01": 10.0
+  },
+  "expectedMeanScore": 9.0
+}

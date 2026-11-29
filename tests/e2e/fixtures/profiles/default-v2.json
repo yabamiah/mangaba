@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "theme": {
+    "accent": "#d17a5f",
+    "mode": "light",
+    "radius": "lg",
+    "font": "sans",
+    "background": {
+      "type": "color",
+      "value": "#faf6f0",
+      "image": null,
+      "overlay": 0.35,
+      "blur": 0
+    }
+  },
+  "banner": {
+    "type": "gradient",
+    "src": null,
+    "position": "center 30%"
+  },
+  "avatar": {
+    "src": null,
+    "fallback": "initials"
+  },
+  "sidebar": ["status", "achievements", "links"],
+  "blocks": [
+    {
+      "id": "about",
+      "type": "about",
+      "visible": true,
+      "title": "Bem-vindo",
+      "markdown": "Escreva algo sobre você e o que gosta de ler."
+    },
+    {
+      "id": "reading",
+      "type": "mangaGrid",
+      "visible": true,
+      "title": "Lendo agora",
+      "source": "reading",
+      "limit": 10,
+      "columns": 5
+    },
+    {
+      "id": "completed",
+      "type": "mangaGrid",
+      "visible": true,
+      "title": "Últimos completos",
+      "source": "recentCompleted",
+      "limit": 5,
+      "columns": 5
+    },
+    {
+      "id": "stats",
+      "type": "stats",
+      "visible": true,
+      "show": [
+        "statusCounts",
+        "totalEntries",
+        "chapters",
+        "volumes",
+        "days",
+        "meanScore",
+        "reread",
+        "recentUpdates"
+      ]
+    },
+    {
+      "id": "favorites",
+      "type": "favorites",
+      "visible": true,
+      "tabs": ["manga", "characters", "authors", "groups"]
+    }
+  ]
+}

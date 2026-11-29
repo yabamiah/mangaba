@@ -1,0 +1,74 @@
+{
+  "description": "Lazy-loading test seed with 30 manga across multiple mangaGrid blocks so >= 15 covers sit below the viewport fold at 1280x800.",
+  "profile": {
+    "schemaVersion": 2,
+    "theme": {
+      "accent": "#d17a5f",
+      "mode": "light",
+      "radius": "lg",
+      "font": "sans",
+      "background": {
+        "type": "color",
+        "value": "#faf6f0",
+        "image": null,
+        "overlay": 0.35,
+        "blur": 0
+      }
+    },
+    "banner": {
+      "type": "image",
+      "src": "/mock-covers/banner-top.png",
+      "position": "center 30%"
+    },
+    "avatar": {
+      "src": null,
+      "fallback": "initials"
+    },
+    "sidebar": ["status", "achievements", "links"],
+    "blocks": [
+      {
+        "id": "about",
+        "type": "about",
+        "visible": true,
+        "title": "Sobre",
+        "markdown": "Espaço dedicado para empurrar grades abaixo da dobra durante testes de carregamento sob demanda."
+      },
+      {
+        "id": "reading-top",
+        "type": "mangaGrid",
+        "visible": true,
+        "title": "Lendo agora (topo)",
+        "source": "reading",
+        "limit": 10,
+        "columns": 5
+      },
+      {
+        "id": "completed-mid",
+        "type": "mangaGrid",
+        "visible": true,
+        "title": "Completos recentes",
+        "source": "completed",
+        "limit": 10,
+        "columns": 5
+      },
+      {
+        "id": "plan-bottom",
+        "type": "mangaGrid",
+        "visible": true,
+        "title": "Fila abaixo da dobra",
+        "source": "plan_to_read",
+        "limit": 10,
+        "columns": 5
+      }
+    ]
+  },
+  "mangaCount": 30,
+  "coverUrls": [
+    "/mock-covers/m-01.png", "/mock-covers/m-02.png", "/mock-covers/m-03.png", "/mock-covers/m-04.png", "/mock-covers/m-05.png",
+    "/mock-covers/m-06.png", "/mock-covers/m-07.png", "/mock-covers/m-08.png", "/mock-covers/m-09.png", "/mock-covers/m-10.png",
+    "/mock-covers/m-11.png", "/mock-covers/m-12.png", "/mock-covers/m-13.png", "/mock-covers/m-14.png", "/mock-covers/m-15.png",
+    "/mock-covers/m-16.png", "/mock-covers/m-17.png", "/mock-covers/m-18.png", "/mock-covers/m-19.png", "/mock-covers/m-20.png",
+    "/mock-covers/m-21.png", "/mock-covers/m-22.png", "/mock-covers/m-23.png", "/mock-covers/m-24.png", "/mock-covers/m-25.png",
+    "/mock-covers/m-26.png", "/mock-covers/m-27.png", "/mock-covers/m-28.png", "/mock-covers/m-29.png", "/mock-covers/m-30.png"
+  ]
+}

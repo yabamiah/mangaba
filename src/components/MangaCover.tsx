@@ -1,5 +1,7 @@
 import { BookOpen } from "lucide-react";
 import { useState } from "react";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { api } from "../lib/api";
 import { cn } from "@pequiplan/ui";
 
 interface MangaCoverProps {
@@ -8,9 +10,35 @@ interface MangaCoverProps {
   className?: string;
 }
 
-export function MangaCover({ title, src, className = "" }: MangaCoverProps) {
+export function MangaCover(props: MangaCoverProps) {
+  return <CoverImage key={props.src} {...props} />;
+}
+
+function CoverImage({ title, src, className = "" }: MangaCoverProps) {
+  const [useOriginal, setUseOriginal] = useState(false);
+  const original = src?.startsWith("https://uploads.mangadex.org/covers/")
+    ? src.replace(/\.(256|512)\.jpg$/, "") : src;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const [localSrc, setLocalSrc] = useState<string>();
+
+  async function recoverCover() {
+    if (!useOriginal && original !== src) {
+      setUseOriginal(true);
+      return;
+    }
+    const match = original?.match(/^https:\/\/uploads\.mangadex\.org\/covers\/([0-9a-f-]{36})\//i);
+    if (match && !localSrc && "__TAURI_INTERNALS__" in window) {
+      try {
+        setLocalSrc(convertFileSrc(await api.cacheMangaCover(match[1])));
+        return;
+      } catch {
+        // Show the same placeholder when the native download also fails.
+      }
+    }
+    setFailed(true);
+  }
 
   if (src && !failed) {
     return (
@@ -23,9 +51,9 @@ export function MangaCover({ title, src, className = "" }: MangaCoverProps) {
             loaded ? "opacity-100" : "opacity-0"
           )}
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={() => void recoverCover()}
           onLoad={() => setLoaded(true)}
-          src={src}
+          src={localSrc ?? (useOriginal ? original : src)}
         />
       </div>
     );

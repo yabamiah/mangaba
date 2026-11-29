@@ -7,6 +7,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
+#[cfg(not(target_os = "android"))]
 use std::process::Command;
 use std::time::{Duration as StdDuration, Instant};
 
@@ -44,9 +45,12 @@ pub async fn authenticate(client_id: &str) -> Result<MalTokenSet> {
     let state = random_urlsafe(32);
     let auth_url = authorization_url(client_id, &challenge, &state);
 
-    let expected_state = state.clone();
-    let callback_task = tokio::task::spawn_blocking(move || wait_for_callback(&expected_state));
+    let listener = TcpListener::bind("127.0.0.1:8080")
+        .context("MyAnimeList precisa da porta local 8080 livre para receber a autorização")?;
     open_browser(&auth_url)?;
+    let expected_state = state.clone();
+    let callback_task =
+        tokio::task::spawn_blocking(move || wait_for_callback(listener, &expected_state));
     let callback = callback_task
         .await
         .context("failed to join MyAnimeList callback listener")??;
@@ -145,9 +149,7 @@ fn random_urlsafe(bytes: usize) -> String {
     URL_SAFE_NO_PAD.encode(data)
 }
 
-fn wait_for_callback(expected_state: &str) -> Result<CallbackPayload> {
-    let listener = TcpListener::bind("127.0.0.1:8080")
-        .context("failed to bind MyAnimeList callback server on localhost:8080")?;
+fn wait_for_callback(listener: TcpListener, expected_state: &str) -> Result<CallbackPayload> {
     listener
         .set_nonblocking(true)
         .context("failed to configure MyAnimeList callback server")?;
@@ -160,15 +162,20 @@ fn wait_for_callback(expected_state: &str) -> Result<CallbackPayload> {
 
         match listener.accept() {
             Ok((mut stream, _addr)) => {
+                stream.set_read_timeout(Some(StdDuration::from_secs(2)))?;
                 let mut buffer = [0_u8; 4096];
                 let read = stream.read(&mut buffer).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buffer[..read]);
-                let payload = parse_callback_request(&request)?;
-                let valid = payload.state == expected_state;
+                if !request.starts_with("GET /callback?") {
+                    let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+                    continue;
+                }
+                let payload = parse_callback_request(&request);
+                let valid = payload.as_ref().is_ok_and(|value| value.state == expected_state);
                 let body = if valid {
-                    "Authorization received. You can close this window and return to Mangaba while it finishes connecting."
+                    "Autorizacao recebida. Volte ao Mangaba para concluir."
                 } else {
-                    "Authorization failed. Please return to Mangaba and try again."
+                    "Autorizacao nao concluida. Volte ao Mangaba para tentar novamente."
                 };
                 let response = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -176,7 +183,7 @@ fn wait_for_callback(expected_state: &str) -> Result<CallbackPayload> {
                     body
                 );
                 let _ = stream.write_all(response.as_bytes());
-                return Ok(payload);
+                return payload;
             }
             Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
                 std::thread::sleep(StdDuration::from_millis(100));
@@ -197,6 +204,7 @@ fn parse_callback_request(request: &str) -> Result<CallbackPayload> {
         .ok_or_else(|| anyhow!("MyAnimeList callback request did not include a path"))?;
     let query = path
         .split_once('?')
+        .filter(|(path, _)| *path == "/callback")
         .map(|(_, query)| query)
         .ok_or_else(|| anyhow!("MyAnimeList callback did not include query parameters"))?;
     let params = parse_query(query)?;
@@ -249,7 +257,12 @@ fn open_browser(url: &str) -> Result<()> {
     Ok(())
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(target_os = "android")]
+fn open_browser(url: &str) -> Result<()> {
+    crate::android_integration::call("authorize", serde_json::json!({ "url": url }))
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 fn open_browser(url: &str) -> Result<()> {
     Command::new("xdg-open")
         .arg(url)
@@ -352,4 +365,16 @@ pub async fn update_list_status(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod callback_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_the_registered_path() {
+        assert!(parse_callback_request("GET /callback?code=c&state=s HTTP/1.1").is_ok());
+        assert!(parse_callback_request("GET /other?code=c&state=s HTTP/1.1").is_err());
+        assert!(parse_callback_request("GET /callback?error=access_denied HTTP/1.1").is_err());
+    }
 }

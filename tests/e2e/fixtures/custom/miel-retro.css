@@ -1,0 +1,114 @@
+/* miel.zip-inspired Retro Window Chrome + 3-Column Sage Profile Theme (Scoped to .mangaba-profile-root) */
+.mangaba-profile-root {
+  --profile-bg: #f7f4ef;
+  --profile-surface: rgba(255, 255, 255, 0.84);
+  --profile-surface-alt: rgba(220, 233, 216, 0.62);
+  --profile-surface-alpha: 0.84;
+  --profile-glass-blur: 8px;
+  --profile-border: #b8c0b4;
+  --profile-text: #1f2620;
+  --profile-text-muted: #4c574d;
+  --profile-accent: #4e7454;
+  --profile-highlight-bg: #cbe0c7;
+  --profile-radius: 6px;
+  --profile-font: var(--font-sans, system-ui, sans-serif);
+  --profile-gap: 14px;
+}
+
+.dark .mangaba-profile-root {
+  --profile-bg: #141915;
+  --profile-surface: rgba(24, 30, 25, 0.86);
+  --profile-surface-alt: rgba(34, 46, 36, 0.72);
+  --profile-surface-alpha: 0.86;
+  --profile-border: #455447;
+  --profile-text: #eef3ed;
+  --profile-text-muted: #b8c7b9;
+  --profile-accent: #7fb285;
+  --profile-highlight-bg: rgba(92, 138, 99, 0.38);
+}
+
+.mangaba-profile-root .profile-window-frame {
+  max-width: 1160px;
+  margin: 0 auto;
+  border: 1.5px solid var(--profile-border);
+  border-radius: 8px;
+  background: var(--profile-surface);
+  color: var(--profile-text);
+  box-shadow: 0 12px 32px rgba(24, 30, 24, 0.09);
+  overflow: hidden;
+}
+
+.mangaba-profile-root .profile-window-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--profile-border);
+  background: linear-gradient(180deg, rgba(243, 244, 242, 0.94), rgba(231, 233, 229, 0.94));
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.dark .mangaba-profile-root .profile-window-titlebar {
+  background: linear-gradient(180deg, rgba(35, 42, 36, 0.96), rgba(26, 32, 27, 0.96));
+}
+
+.mangaba-profile-root .profile-window-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--profile-border);
+  background: var(--profile-surface);
+  font-size: 12px;
+}
+
+.mangaba-profile-root .profile-window-addressbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--profile-border);
+  background: var(--profile-surface-alt);
+  font-size: 12px;
+}
+
+.mangaba-profile-root .profile-boxed-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--profile-border);
+  border-radius: 2px;
+  background: var(--profile-surface);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04);
+}
+
+.mangaba-profile-root .profile-highlight-pill {
+  background: var(--profile-highlight-bg);
+  color: var(--profile-text);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.mangaba-profile-root .profile-3col-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--profile-gap);
+  padding: 14px;
+}
+
+@media (max-width: 900px) {
+  .mangaba-profile-root .profile-3col-grid {
+    grid-template-columns: 1fr;
+  }
+}

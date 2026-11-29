@@ -15,17 +15,13 @@ import { SkeletonCard } from "../components/Skeleton";
 import { useToast } from "../components/Toast";
 import { useAsync } from "../hooks/useAsync";
 import { api } from "../lib/api";
-import type { Chapter, FollowedManga, Manga, SyncStatus } from "../lib/bindings";
+import type { FollowedManga, HistoryEntry, Manga, SyncStatus } from "../lib/bindings";
 
 interface DashboardPageProps {
   onOpenManga: (mangaId: string) => void;
+  onOpenChapter: (chapterId: string, mangaId?: string) => void;
   onSearch: (prefill?: string) => void;
   onOpenHistory: (date: string) => void;
-}
-
-interface ChapterWithManga {
-  chapter: Chapter;
-  manga: Manga;
 }
 
 interface DashboardData {
@@ -40,7 +36,6 @@ interface DashboardData {
   malStats?: { volumesRead: number; planToRead: number };
 }
 
-const DAY_MS = 86_400_000;
 const FALLBACK_ACCENTS = [
   "bg-orange-400",
   "bg-pink-400",
@@ -56,12 +51,7 @@ function startOfDay(date: Date) {
 }
 
 function dateKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function chapterDate(chapter: Chapter) {
-  const raw = chapter.readable_at ?? chapter.publish_at;
-  return raw ? new Date(raw) : undefined;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function buildCalendarDays(readDates: Set<string>, today = new Date()): CalendarDay[] {
@@ -89,28 +79,30 @@ function buildCalendarDays(readDates: Set<string>, today = new Date()): Calendar
 }
 
 function computeStreak(readDates: Set<string>, today = new Date()) {
-  let cursor = startOfDay(today);
+  const cursor = startOfDay(today);
 
   if (!readDates.has(dateKey(cursor))) {
-    cursor = new Date(cursor.getTime() - DAY_MS);
+    cursor.setDate(cursor.getDate() - 1);
   }
 
   let streak = 0;
   while (readDates.has(dateKey(cursor))) {
     streak += 1;
-    cursor = new Date(cursor.getTime() - DAY_MS);
+    cursor.setDate(cursor.getDate() - 1);
   }
 
   return streak;
 }
 
-function buildWeeklyActivity(items: ChapterWithManga[], today = new Date()): Habit[] {
-  const weekStart = startOfDay(new Date(today.getTime() - DAY_MS * 6));
+function buildWeeklyActivity(items: HistoryEntry[], today = new Date()): Habit[] {
+  const weekStart = startOfDay(new Date(today));
+  weekStart.setDate(weekStart.getDate() - 6);
   const byManga = new Map<string, { manga: Manga; days: Set<string>; latest: number }>();
 
   for (const item of items) {
-    const date = chapterDate(item.chapter);
-    if (!date || date < weekStart) continue;
+    if (item.entry_type !== "read" || !item.chapter) continue;
+    const date = new Date(item.accessed_at);
+    if (Number.isNaN(date.getTime()) || date < weekStart) continue;
 
     const entry = byManga.get(item.manga.id) ?? {
       manga: item.manga,
@@ -137,10 +129,11 @@ function buildWeeklyActivity(items: ChapterWithManga[], today = new Date()): Hab
 }
 
 async function loadDashboardData(): Promise<DashboardData> {
-  const [followed, syncStatus, malAuth] = await Promise.all([
+  const [followed, syncStatus, malAuth, history] = await Promise.all([
     api.listFollowedManga(),
     api.getSyncStatus().catch(() => undefined),
     api.getMalAuthStatus().catch(() => ({ connected: false })),
+    api.getHistory(),
   ]);
 
   let malUser;
@@ -189,24 +182,25 @@ async function loadDashboardData(): Promise<DashboardData> {
   const allChapters = chapterGroups.flat();
   const readChapters = allChapters.filter((item) => item.chapter.read);
   const readDates = new Set(
-    readChapters
-      .map((item) => chapterDate(item.chapter))
-      .filter((date): date is Date => Boolean(date))
+    history
+      .filter((item) => item.entry_type === "read")
+      .map((item) => new Date(item.accessed_at))
+      .filter((date) => !Number.isNaN(date.getTime()))
       .map(dateKey)
   );
-  const lastReadItem = [...readChapters].sort((a, b) => {
-    const aDate = chapterDate(a.chapter)?.getTime() ?? 0;
-    const bDate = chapterDate(b.chapter)?.getTime() ?? 0;
-    return bDate - aDate;
-  })[0];
+  const lastReadItem = history
+    .filter((item) => item.entry_type === "read" && item.chapter)
+    .sort((a, b) => new Date(b.accessed_at).getTime() - new Date(a.accessed_at).getTime())[0];
 
   return {
     calendarDays: buildCalendarDays(readDates),
     lastRead: lastReadItem
       ? {
           mangaTitle: lastReadItem.manga.title,
-          chapterNumber: lastReadItem.chapter.chapter ?? "especial",
+          chapterNumber: lastReadItem.chapter?.chapter ?? "especial",
           coverUrl: lastReadItem.manga.cover_url,
+          mangaId: lastReadItem.manga.id,
+          chapterId: lastReadItem.chapter?.id,
         }
       : undefined,
     stats: {
@@ -217,7 +211,7 @@ async function loadDashboardData(): Promise<DashboardData> {
     },
     syncStatus,
     unreadMangas: buildUnreadMangas(followed),
-    weeklyActivity: buildWeeklyActivity(readChapters),
+    weeklyActivity: buildWeeklyActivity(history),
     malUser,
     suggestions,
     malStats,
@@ -253,7 +247,7 @@ function parseSyncDate(value?: string) {
   return value ? new Date(value) : undefined;
 }
 
-export function DashboardPage({ onOpenManga, onSearch, onOpenHistory }: DashboardPageProps) {
+export function DashboardPage({ onOpenManga, onOpenChapter, onSearch, onOpenHistory }: DashboardPageProps) {
   const { data, error, loading, reload } = useAsync(loadDashboardData, []);
   const [syncing, setSyncing] = useState(false);
   const { toast } = useToast();
@@ -326,6 +320,7 @@ export function DashboardPage({ onOpenManga, onSearch, onOpenHistory }: Dashboar
           calendarDays={data?.calendarDays}
           lastRead={data?.lastRead}
           onMangaClick={(manga) => onOpenManga(String(manga.id))}
+          onContinueReading={onOpenChapter}
           onSearch={onSearch}
           onDateClick={onOpenHistory}
           onSync={syncLibrary}
@@ -334,6 +329,12 @@ export function DashboardPage({ onOpenManga, onSearch, onOpenHistory }: Dashboar
             btnSearch: t("dashboard.search_button"),
             calendarTitle: t("dashboard.calendar_title"),
             chapterContinue: (chapter) => t("dashboard.chapter_continue", { chapter }),
+            heroKicker: t("dashboard.hero_kicker"),
+            heroContinue: t("dashboard.hero_continue"),
+            heroEmptyKicker: t("dashboard.hero_empty_kicker"),
+            heroEmptyTitle: t("dashboard.hero_empty_title"),
+            heroEmptyDescription: t("dashboard.hero_empty_description"),
+            heroChapterLibrary: (chapter, count) => t("dashboard.hero_chapter_library", { chapter, count }),
             chaptersUnit: t("dashboard.chapters"),
             daysAgo: (count) => t("dashboard.days_ago", { count }),
             fallbackQuote: {

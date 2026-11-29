@@ -1,0 +1,93 @@
+{
+  "description": "Rich local SQLite library with all 6 canonical MangaDex statuses, 187 read chapters, 24 volumes, 7 recent history events, derived achievements, 4 favorite categories, and ALL user_score = null (meanScore MUST be hidden).",
+  "identity": {
+    "username": "Marina Silva",
+    "handle": "@marina_reads",
+    "status": "online",
+    "location": "Recife, PE",
+    "joinedAt": "2025-03-14T10:00:00Z",
+    "gender": "ela/dela",
+    "birthday": "14/05",
+    "links": [
+      { "label": "MangaDex", "url": "https://mangadex.org/user/marina-reads" },
+      { "label": "Diário de Leituras", "url": "https://example.com/leituras" }
+    ]
+  },
+  "mangadex": {
+    "configured": false,
+    "connected": false,
+    "client_id": null,
+    "username": null
+  },
+  "manga": [
+    { "id": "m-read-01", "title": "Dungeon Meshi", "author": "Ryoko Kui", "reading_status": "reading", "chapters_read": 42, "volumes_read": 5, "total_chapters": 97, "user_score": null, "cover_url": "/mock-covers/m-01.png", "updated_at": "2026-11-22T20:00:00Z" },
+    { "id": "m-read-02", "title": "Witch Hat Atelier", "author": "Kamome Shirahama", "reading_status": "reading", "chapters_read": 28, "volumes_read": 4, "total_chapters": 82, "user_score": null, "cover_url": "/mock-covers/m-02.png", "updated_at": "2026-11-21T18:30:00Z" },
+    { "id": "m-read-03", "title": "Sousou no Frieren", "author": "Kanehito Yamada", "reading_status": "reading", "chapters_read": 19, "volumes_read": 2, "total_chapters": 135, "user_score": null, "cover_url": "/mock-covers/m-03.png", "updated_at": "2026-11-20T15:00:00Z" },
+    { "id": "m-read-04", "title": "Vinland Saga", "author": "Makoto Yukimura", "reading_status": "reading", "chapters_read": 12, "volumes_read": 2, "total_chapters": 214, "user_score": null, "cover_url": "/mock-covers/m-04.png", "updated_at": "2026-11-18T12:00:00Z" },
+    { "id": "m-read-05", "title": "Medalist", "author": "Tsurumaikada", "reading_status": "reading", "chapters_read": 10, "volumes_read": 1, "total_chapters": 48, "user_score": null, "cover_url": "/mock-covers/m-05.png", "updated_at": "2026-11-15T12:00:00Z" },
+    { "id": "m-read-06", "title": "Blue Period", "author": "Tsubasa Yamaguchi", "reading_status": "reading", "chapters_read": 8, "volumes_read": 1, "total_chapters": 74, "user_score": null, "cover_url": "/mock-covers/m-06.png", "updated_at": "2026-11-14T12:00:00Z" },
+    { "id": "m-read-07", "title": "Skip to Loafer", "author": "Misaki Takamatsu", "reading_status": "reading", "chapters_read": 6, "volumes_read": 1, "total_chapters": 64, "user_score": null, "cover_url": "/mock-covers/m-07.png", "updated_at": "2026-11-13T12:00:00Z" },
+    { "id": "m-read-08", "title": "Hirayasumi", "author": "Keigo Shinzo", "reading_status": "reading", "chapters_read": 5, "volumes_read": 1, "total_chapters": 78, "user_score": null, "cover_url": "/mock-covers/m-08.png", "updated_at": "2026-11-12T12:00:00Z" },
+    { "id": "m-read-09", "title": "Sakamoto Days", "author": "Yuto Suzuki", "reading_status": "reading", "chapters_read": 4, "volumes_read": 0, "total_chapters": 190, "user_score": null, "cover_url": "/mock-covers/m-09.png", "updated_at": "2026-11-11T12:00:00Z" },
+    { "id": "m-read-10", "title": "Dandadan", "author": "Yukinobu Tatsu", "reading_status": "reading", "chapters_read": 3, "volumes_read": 0, "total_chapters": 175, "user_score": null, "cover_url": "/mock-covers/m-10.png", "updated_at": "2026-11-10T12:00:00Z" },
+    { "id": "m-read-11", "title": "Chi: Chikyuu no Undou ni Tsuite", "author": "Uoto", "reading_status": "reading", "chapters_read": 2, "volumes_read": 0, "total_chapters": 62, "user_score": null, "cover_url": "/mock-covers/m-11.png", "updated_at": "2026-11-09T12:00:00Z" },
+    { "id": "m-read-12", "title": "Kagurabachi", "author": "Takeru Hokazono", "reading_status": "reading", "chapters_read": 1, "volumes_read": 0, "total_chapters": 58, "user_score": null, "cover_url": "/mock-covers/m-12.png", "updated_at": "2026-11-08T12:00:00Z" },
+
+    { "id": "m-comp-01", "title": "Fullmetal Alchemist", "author": "Hiromu Arakawa", "reading_status": "completed", "chapters_read": 12, "volumes_read": 2, "total_chapters": 108, "user_score": null, "cover_url": "/mock-covers/m-13.png", "updated_at": "2026-11-19T14:00:00Z" },
+    { "id": "m-comp-02", "title": "Yokohama Kaidashi Kikou", "author": "Hitoshi Ashinano", "reading_status": "completed", "chapters_read": 8, "volumes_read": 1, "total_chapters": 142, "user_score": null, "cover_url": "/mock-covers/m-14.png", "updated_at": "2026-11-16T14:00:00Z" },
+    { "id": "m-comp-03", "title": "Pluto", "author": "Naoki Urasawa", "reading_status": "completed", "chapters_read": 6, "volumes_read": 1, "total_chapters": 65, "user_score": null, "cover_url": "/mock-covers/m-15.png", "updated_at": "2026-11-12T10:00:00Z" },
+    { "id": "m-comp-04", "title": "Girls Last Tour", "author": "Tsukumizu", "reading_status": "completed", "chapters_read": 5, "volumes_read": 1, "total_chapters": 47, "user_score": null, "cover_url": "/mock-covers/m-16.png", "updated_at": "2026-11-05T10:00:00Z" },
+    { "id": "m-comp-05", "title": "Solanin", "author": "Inio Asano", "reading_status": "completed", "chapters_read": 4, "volumes_read": 1, "total_chapters": 29, "user_score": null, "cover_url": "/mock-covers/m-17.png", "updated_at": "2026-11-01T10:00:00Z" },
+    { "id": "m-comp-06", "title": "Spirit Circle", "author": "Satoshi Mizukami", "reading_status": "completed", "chapters_read": 3, "volumes_read": 0, "total_chapters": 45, "user_score": null, "cover_url": "/mock-covers/m-18.png", "updated_at": "2026-10-25T10:00:00Z" },
+    { "id": "m-comp-07", "title": "A Bride's Story", "author": "Kaoru Mori", "reading_status": "completed", "chapters_read": 2, "volumes_read": 0, "total_chapters": 110, "user_score": null, "cover_url": "/mock-covers/m-19.png", "updated_at": "2026-10-15T10:00:00Z" },
+
+    { "id": "m-hold-01", "title": "Hunter x Hunter", "author": "Yoshihiro Togashi", "reading_status": "on_hold", "chapters_read": 3, "volumes_read": 0, "total_chapters": 410, "user_score": null, "cover_url": "/mock-covers/m-20.png", "updated_at": "2026-10-10T10:00:00Z" },
+    { "id": "m-hold-02", "title": "Vagabond", "author": "Takehiko Inoue", "reading_status": "on_hold", "chapters_read": 2, "volumes_read": 0, "total_chapters": 327, "user_score": null, "cover_url": "/mock-covers/m-21.png", "updated_at": "2026-10-08T10:00:00Z" },
+
+    { "id": "m-drop-01", "title": "Rent-A-Sample", "author": "Autor Teste", "reading_status": "dropped", "chapters_read": 1, "volumes_read": 0, "total_chapters": 100, "user_score": null, "cover_url": "/mock-covers/m-22.png", "updated_at": "2026-10-05T10:00:00Z" },
+
+    { "id": "m-plan-01", "title": "Monster", "author": "Naoki Urasawa", "reading_status": "plan_to_read", "chapters_read": 0, "volumes_read": 0, "total_chapters": 162, "user_score": null, "cover_url": "/mock-covers/m-23.png", "updated_at": "2026-10-04T10:00:00Z" },
+    { "id": "m-plan-02", "title": "Aria", "author": "Kozue Amano", "reading_status": "plan_to_read", "chapters_read": 0, "volumes_read": 0, "total_chapters": 67, "user_score": null, "cover_url": "/mock-covers/m-24.png", "updated_at": "2026-10-03T10:00:00Z" },
+    { "id": "m-plan-03", "title": "Mushishi", "author": "Yuki Urushibara", "reading_status": "plan_to_read", "chapters_read": 0, "volumes_read": 0, "total_chapters": 50, "user_score": null, "cover_url": "/mock-covers/m-25.png", "updated_at": "2026-10-02T10:00:00Z" },
+    { "id": "m-plan-04", "title": "Nausicaa", "author": "Hayao Miyazaki", "reading_status": "plan_to_read", "chapters_read": 0, "volumes_read": 0, "total_chapters": 59, "user_score": null, "cover_url": "/mock-covers/m-26.png", "updated_at": "2026-10-01T10:00:00Z" },
+
+    { "id": "m-reread-01", "title": "Yotsuba&!", "author": "Kiyohiko Azuma", "reading_status": "re_reading", "chapters_read": 1, "volumes_read": 1, "total_chapters": 112, "user_score": null, "cover_url": "/mock-covers/m-27.png", "updated_at": "2026-11-17T09:00:00Z" },
+    { "id": "m-reread-02", "title": "Cardcaptor Sakura", "author": "CLAMP", "reading_status": "re_reading", "chapters_read": 0, "volumes_read": 0, "total_chapters": 50, "user_score": null, "cover_url": "/mock-covers/m-28.png", "updated_at": "2026-11-16T09:00:00Z" }
+  ],
+  "history": [
+    { "manga_id": "m-read-01", "title": "Dungeon Meshi", "chapter": "42", "status": "reading", "relative_date": "hoje", "accessed_at": "2026-11-22T20:00:00Z" },
+    { "manga_id": "m-read-02", "title": "Witch Hat Atelier", "chapter": "28", "status": "reading", "relative_date": "ontem", "accessed_at": "2026-11-21T18:30:00Z" },
+    { "manga_id": "m-comp-01", "title": "Fullmetal Alchemist", "chapter": "108", "status": "completed", "relative_date": "19 nov", "accessed_at": "2026-11-19T14:00:00Z" },
+    { "manga_id": "m-read-03", "title": "Sousou no Frieren", "chapter": "19", "status": "reading", "relative_date": "18 nov", "accessed_at": "2026-11-18T15:00:00Z" },
+    { "manga_id": "m-reread-01", "title": "Yotsuba&!", "chapter": "15", "status": "re_reading", "relative_date": "17 nov", "accessed_at": "2026-11-17T09:00:00Z" },
+    { "manga_id": "m-read-04", "title": "Vinland Saga", "chapter": "12", "status": "reading", "relative_date": "16 nov", "accessed_at": "2026-11-16T12:00:00Z" },
+    { "manga_id": "m-read-05", "title": "Medalist", "chapter": "10", "status": "reading", "relative_date": "15 nov", "accessed_at": "2026-11-15T12:00:00Z" }
+  ],
+  "favorites": {
+    "manga": [
+      { "id": "fav-m-1", "category": "manga", "target_id": "m-read-01", "name": "Dungeon Meshi", "subtitle": "Ryoko Kui", "image_url": "/mock-covers/m-01.png", "source": "local", "sort_order": 0 },
+      { "id": "fav-m-2", "category": "manga", "target_id": "m-read-02", "name": "Witch Hat Atelier", "subtitle": "Kamome Shirahama", "image_url": "/mock-covers/m-02.png", "source": "local", "sort_order": 1 },
+      { "id": "fav-m-3", "category": "manga", "target_id": "m-comp-01", "name": "Fullmetal Alchemist", "subtitle": "Hiromu Arakawa", "image_url": "/mock-covers/m-13.png", "source": "local", "sort_order": 2 },
+      { "id": "fav-m-4", "category": "manga", "target_id": "m-reread-01", "name": "Yotsuba&!", "subtitle": "Kiyohiko Azuma", "image_url": "/mock-covers/m-27.png", "source": "local", "sort_order": 3 }
+    ],
+    "characters": [
+      { "id": "fav-c-1", "category": "characters", "target_id": "char-marcille", "name": "Marcille Donato", "subtitle": "Dungeon Meshi", "image_url": null, "source": "local", "sort_order": 0 },
+      { "id": "fav-c-2", "category": "characters", "target_id": "char-coco", "name": "Coco", "subtitle": "Witch Hat Atelier", "image_url": null, "source": "local", "sort_order": 1 },
+      { "id": "fav-c-3", "category": "characters", "target_id": "char-frieren", "name": "Frieren", "subtitle": "Sousou no Frieren", "image_url": null, "source": "local", "sort_order": 2 }
+    ],
+    "authors": [
+      { "id": "fav-a-1", "category": "authors", "target_id": "auth-kui", "name": "Ryoko Kui", "subtitle": "Dungeon Meshi", "image_url": null, "source": "local", "sort_order": 0 },
+      { "id": "fav-a-2", "category": "authors", "target_id": "auth-shirahama", "name": "Kamome Shirahama", "subtitle": "Witch Hat Atelier", "image_url": null, "source": "local", "sort_order": 1 },
+      { "id": "fav-a-3", "category": "authors", "target_id": "auth-arasawa", "name": "Naoki Urasawa", "subtitle": "Pluto / Monster", "image_url": null, "source": "local", "sort_order": 2 }
+    ],
+    "groups": [
+      { "id": "fav-g-1", "category": "groups", "target_id": "grp-mangaba", "name": "Pequi Scan", "subtitle": "PT-BR · 42 capítulos", "image_url": null, "source": "local", "sort_order": 0 },
+      { "id": "fav-g-2", "category": "groups", "target_id": "grp-cafeteria", "name": "Cafeteria Scans", "subtitle": "PT-BR · 18 capítulos", "image_url": null, "source": "local", "sort_order": 1 },
+      { "id": "fav-g-3", "category": "groups", "target_id": "grp-cerrado", "name": "Cerrado Traduções", "subtitle": "PT-BR · 11 capítulos", "image_url": null, "source": "local", "sort_order": 2 }
+    ]
+  },
+  "emptyCategoryVariant": {
+    "description": "Same rich library with favorites.groups cleared to test per-tab empty state.",
+    "clearedCategory": "groups"
+  }
+}

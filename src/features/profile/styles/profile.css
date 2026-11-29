@@ -1,0 +1,449 @@
+/* Mangaba Customizable User Profile (v2 + Obsidian-Style Local Files + WCAG AA + Reduced Motion) */
+
+.mangaba-profile-root {
+  --profile-bg: #faf6f0;
+  --profile-surface: rgba(255, 255, 255, 0.88);
+  --profile-surface-alt: rgba(244, 240, 232, 0.78);
+  --profile-surface-alpha: 0.88;
+  --profile-glass-blur: 10px;
+  --profile-border: rgba(120, 113, 108, 0.24);
+  --profile-text: #18181b;
+  --profile-text-muted: #4b5563;
+  --profile-accent: #d17a5f;
+  --profile-highlight-bg: rgba(209, 122, 95, 0.22);
+  --profile-radius: 16px;
+  --profile-font: var(--font-sans, system-ui, -apple-system, sans-serif);
+  --profile-gap: 18px;
+
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100vh - 24px);
+  width: 100%;
+  border-radius: 20px;
+  color: var(--profile-text);
+  font-family: var(--profile-font);
+  overflow-x: hidden;
+}
+
+.mangaba-profile-root.dark,
+.mangaba-profile-root[data-effective-mode="dark"],
+.dark .mangaba-profile-root {
+  --profile-bg: #14171c;
+  --profile-surface: rgba(24, 28, 34, 0.86);
+  --profile-surface-alt: rgba(30, 35, 43, 0.82);
+  --profile-surface-alpha: 0.86;
+  --profile-border: rgba(148, 163, 184, 0.28);
+  --profile-text: #f8fafc;
+  --profile-text-muted: #cbd5e1;
+}
+
+.mangaba-profile-root[data-radius="sm"] {
+  --profile-radius: 6px;
+}
+
+.mangaba-profile-root[data-radius="md"] {
+  --profile-radius: 12px;
+}
+
+.mangaba-profile-root[data-radius="lg"] {
+  --profile-radius: 18px;
+}
+
+.mangaba-profile-root[data-font="serif"] {
+  --profile-font: var(--font-serif, Georgia, "Times New Roman", serif);
+}
+
+.mangaba-profile-root[data-font="sans"] {
+  --profile-font: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+/* Visual background & overlay sibling layers (never put backgroundImage on .mangaba-profile-root or card ancestors) */
+.mangaba-profile-root .profile-bg-visual-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.mangaba-profile-root .profile-bg-overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mangaba-profile-root .profile-content-layer {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Glass cards */
+.mangaba-profile-root .profile-card,
+.mangaba-profile-root .profile-glass-card,
+.mangaba-profile-root .profile-card.glass,
+.mangaba-profile-root .profile-glass-card.glass {
+  background-image: none !important;
+  background-color: var(--profile-surface) !important;
+  color: var(--profile-text) !important;
+  border: 1px solid var(--profile-border) !important;
+  border-radius: var(--profile-radius);
+  backdrop-filter: blur(var(--profile-glass-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--profile-glass-blur, 10px));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.mangaba-profile-root h1,
+.mangaba-profile-root h2,
+.mangaba-profile-root h3,
+.mangaba-profile-root h4,
+.mangaba-profile-root h5,
+.mangaba-profile-root p,
+.mangaba-profile-root li,
+.mangaba-profile-root label,
+.mangaba-profile-root dt,
+.mangaba-profile-root dd,
+.mangaba-profile-root .profile-markdown,
+.mangaba-profile-root .profile-markdown p,
+.mangaba-profile-root .profile-markdown li,
+.mangaba-profile-root .profile-markdown strong,
+.mangaba-profile-root .profile-markdown em {
+  color: var(--profile-text);
+}
+
+.mangaba-profile-root .profile-text-muted {
+  color: var(--profile-text-muted) !important;
+}
+
+/* Default 2-column Desktop Layout (> 900px: fixed ~280px sidebar + fluid main) */
+.mangaba-profile-root .profile-two-col-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--profile-gap, 18px);
+  align-items: start;
+}
+
+.mangaba-profile-root .profile-sidebar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mangaba-profile-root .profile-main-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--profile-gap, 18px);
+  min-width: 0;
+}
+
+/* Banner: 220px desktop, 140px mobile < 640px */
+.mangaba-profile-root .profile-banner {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border-radius: var(--profile-radius);
+  overflow: hidden;
+  border: 1px solid var(--profile-border);
+}
+
+.mangaba-profile-root .profile-banner-visual {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Manga Cover Grid & Cards */
+.mangaba-profile-root .profile-manga-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.mangaba-profile-root .profile-manga-card-btn {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border-radius: calc(var(--profile-radius) * 0.75);
+  overflow: hidden;
+  border: 1px solid var(--profile-border);
+  background-color: var(--profile-surface);
+  color: var(--profile-text);
+  cursor: pointer;
+  min-height: 248px;
+  min-width: 44px;
+  padding: 0;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.mangaba-profile-root .profile-manga-card-btn:hover {
+  border-color: var(--profile-accent);
+}
+
+.mangaba-profile-root .profile-cover-frame {
+  position: relative;
+  width: 100%;
+  min-height: 215px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background-color: rgba(120, 113, 108, 0.14);
+}
+
+/* Stats Grid */
+.mangaba-profile-root .profile-status-counts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mangaba-profile-root .profile-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+/* Accessible Focus Rings & Touch Targets */
+.mangaba-profile-root button,
+.mangaba-profile-root a,
+.mangaba-profile-root [role="tab"],
+.mangaba-profile-root input,
+.mangaba-profile-root select {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.mangaba-profile-root button:focus,
+.mangaba-profile-root button:focus-visible,
+.mangaba-profile-root a:focus,
+.mangaba-profile-root a:focus-visible,
+.mangaba-profile-root [role="tab"]:focus,
+.mangaba-profile-root [role="tab"]:focus-visible,
+.mangaba-profile-root input:focus,
+.mangaba-profile-root select:focus,
+.mangaba-profile-root textarea:focus {
+  outline: 2px solid var(--profile-accent, #d17a5f) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(209, 122, 95, 0.28) !important;
+}
+
+/* Retro Window Chrome & 3-Column Declarative Layout Defaults */
+.mangaba-profile-root .profile-window-frame,
+.mangaba-profile-root .miel-window-frame {
+  max-width: 1180px;
+  margin: 0 auto;
+  border: 1.5px solid var(--profile-border);
+  border-radius: var(--profile-radius);
+  background-color: var(--profile-surface);
+  color: var(--profile-text);
+  overflow: hidden;
+}
+
+.mangaba-profile-root .profile-window-titlebar,
+.mangaba-profile-root .miel-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--profile-border);
+  background-color: var(--profile-surface);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.mangaba-profile-root .profile-window-toolbar,
+.mangaba-profile-root .miel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--profile-border);
+  background-color: var(--profile-surface);
+  font-size: 12px;
+}
+
+.mangaba-profile-root .profile-window-addressbar,
+.mangaba-profile-root .miel-addressbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--profile-border);
+  background-color: var(--profile-surface-alt);
+  font-size: 12px;
+}
+
+.mangaba-profile-root .profile-boxed-header,
+.mangaba-profile-root .miel-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--profile-border);
+  border-radius: calc(var(--profile-radius) * 0.4);
+  background-color: var(--profile-surface);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mangaba-profile-root .profile-highlight-pill,
+.mangaba-profile-root .miel-highlight {
+  background-color: var(--profile-highlight-bg);
+  color: var(--profile-text);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.mangaba-profile-root .profile-3col-grid,
+.mangaba-profile-root .profile-custom-grid {
+  display: grid;
+  gap: var(--profile-gap, 14px);
+  padding: 14px;
+  align-items: start;
+}
+
+/* Tablet Breakpoint (<= 900px): sidebar becomes horizontal top strip, achievements scroll horizontally */
+@media (max-width: 900px) {
+  .mangaba-profile-root .profile-content-layer {
+    padding: 12px;
+  }
+
+  .mangaba-profile-root .profile-two-col-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .mangaba-profile-root .profile-sidebar-identity-card {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .mangaba-profile-root .profile-achievements-list {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .mangaba-profile-root .profile-achievements-list > * {
+    flex: 0 0 210px;
+  }
+
+  .mangaba-profile-root .profile-3col-grid,
+  .mangaba-profile-root .profile-custom-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile Breakpoint (< 640px): 3-column manga grids, 140px banner, 2x3 stats */
+@media (max-width: 639px) {
+  .mangaba-profile-root .profile-banner {
+    height: 140px;
+  }
+
+  .mangaba-profile-root .profile-manga-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  .mangaba-profile-root .profile-manga-card-btn {
+    min-height: 150px;
+  }
+
+  .mangaba-profile-root .profile-cover-frame {
+    min-height: 120px;
+  }
+
+  .mangaba-profile-root .profile-status-counts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mandatory R4 Reduced Motion Override: disables backdrop-filter blur and transitions/animations */
+@media (prefers-reduced-motion: reduce) {
+  .mangaba-profile-root,
+  .mangaba-profile-root *,
+  .mangaba-profile-root .profile-card,
+  .mangaba-profile-root .profile-glass-card,
+  .mangaba-profile-root .profile-window-frame,
+  .mangaba-profile-root .miel-window-frame,
+  .mangaba-profile-root .profile-callout-card,
+  .mangaba-profile-root .glass,
+  .mangaba-profile-root .glass-subtle {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition-duration: 0s !important;
+    transition: none !important;
+    animation-duration: 0s !important;
+    animation: none !important;
+  }
+}
+
+/* The editing viewport keeps the toolbar and appearance controls within reach. */
+.mangaba-profile-root:has(.pe-toolbar) { min-height: 0; overflow: clip; }
+.profile-content-layer:has(.pe-toolbar) { height: calc(100dvh - 34px); display:flex; flex-direction:column; gap:.65rem; }
+.pe-workspace { display:grid; min-height:0; flex:1; grid-template-columns:minmax(0,1fr); }
+.pe-with-appearance { grid-template-columns:minmax(0,1fr) minmax(210px, 280px); gap:.75rem; }
+.pe-preview,.pe-appearance { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.pe-preview {container-type:inline-size; padding:3px;}
+@container (max-width: 620px) { .mangaba-profile-root .profile-two-col-layout {grid-template-columns:minmax(0,1fr);} }
+.pe-toolbar,.pe-appearance,.pe-pop {background:var(--profile-bg);color:var(--profile-text);border:1px solid var(--profile-border);border-radius:12px;padding:.75rem;}
+.pe-toolbar,.pe-block-tools,.pe-options,.pe-controls header {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;}
+.pe-toolbar > strong,.pe-controls header > strong,.pe-block-tools > small {margin-right:auto;}
+.pe-controls {font-size:.85rem;}
+.pe-controls button,.pe-preview button[aria-haspopup=dialog],.pe-banner-trigger,.pe-camera {border:1px solid var(--profile-border);border-radius:8px;padding:.45rem .65rem;background:var(--profile-bg);color:var(--profile-text);font-weight:600;}
+.pe-controls button:hover:not(:disabled) {border-color:currentColor;}
+.pe-controls button[aria-pressed=true],.pe-controls .pe-save:not(:disabled) {background:var(--profile-text);color:var(--profile-bg);}
+.pe-controls button:disabled {opacity:.6;}
+.pe-controls :focus-visible,.pe-preview :focus-visible {outline:3px solid currentColor;outline-offset:2px;}
+.pe-controls label,.pe-fields,.pe-appearance,.pe-pop[open] {display:flex;flex-direction:column;gap:.5rem;}
+.pe-appearance,.pe-pop[open] {gap:1rem;}
+.pe-controls input:not([type=file]),.pe-controls textarea,.pe-controls select {width:100%;min-width:0;border:1px solid var(--profile-border);border-radius:7px;background:var(--profile-bg);color:var(--profile-text);padding:.4rem .55rem;}
+.pe-controls input[type=range] {accent-color:var(--profile-text);}
+.pe-controls fieldset {min-width:0;}
+.pe-controls legend {margin-bottom:.35rem;font-weight:650;}
+.pe-pop {position:fixed;inset:var(--anchor-top,10vh) auto auto var(--anchor-left,1rem);margin:0;width:min(330px,calc(100vw - 16px));max-height:52dvh;overflow:auto;box-shadow:0 8px 32px #0003;}
+.pe-pop::backdrop {background:transparent;}
+.pe-modal {inset:0;margin:auto;width:min(550px,94vw);max-height:75dvh;}
+.pe-modal::backdrop {background:#0005;}
+.pe-controls .pe-drop {border-style:dashed; padding:1rem;}
+.pe-drop small {display:block;font-weight:400;}
+.pe-controls .pe-swatch {width:2rem;height:2rem;border-radius:50%;border:1px solid currentColor;}
+.pe-controls .pe-swatch[aria-pressed=true] {outline:2px solid var(--profile-text);outline-offset:2px;}
+.pe-controls .pe-color {display:flex;align-items:center;flex-direction:row;}
+.pe-color input[type=color] {width:2.5rem;padding:.1rem;}
+.pe-banner-wrap,.pe-avatar {position:relative;}
+.pe-avatar {width:fit-content;flex-shrink:0;}
+.pe-camera,.pe-banner-trigger {position:absolute;bottom:0;right:0;}
+.pe-banner-trigger {bottom:.75rem;left:.75rem;right:auto;}
+.pe-block {display:grid;gap:.5rem;border:1px dashed var(--profile-border);border-radius:var(--profile-radius);padding:.55rem;}
+.pe-block-tools {font-size:.75rem;}
+.pe-block-tools > button {padding:.4rem;}
+.pe-preview button[aria-label="Adicionar bloco"] {align-self:center;justify-self:center;font-size:.76rem;}
+@media(max-width:760px){
+.profile-content-layer:has(.pe-toolbar) {height:calc(100dvh - 96px);padding:.45rem;}
+.pe-with-appearance {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,40%);}
+.pe-pop {inset:auto 0 0;margin:0;width:100%;max-height:50dvh;border-radius:16px 16px 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom));}
+.pe-toolbar {gap:.25rem;padding:.4rem;}
+.pe-toolbar > strong {flex-basis:100%;}
+.pe-toolbar > button {padding:.35rem .5rem;}
+}
