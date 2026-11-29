@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="./public/brand/mangaba-symbol.svg" alt="Mangaba" width="96" />
-  <h1>Mangaba</h1>
+  <h1><img src="./.github/mangaba-cover.png" alt="Mangaba" width="100%" /></h1>
   <p>
     <strong>A free and open-source manga reader for Desktop and Android, built with Tauri 2, React, and Rust.</strong>
   </p>
