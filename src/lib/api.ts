@@ -7,6 +7,8 @@ import type {
   Manga,
   MangaFilters,
   MangaResult,
+  MangaSortOrder,
+  MangaTag,
   MalAuthStatus,
   MalOAuthResult,
   ReadingProgress,
@@ -55,8 +57,20 @@ export const api = {
   exportBackup(categoryIds: string[] | null) { return invoke<boolean>("export_backup", { categoryIds }); },
   openBackup() { return invoke<OpenedBackup | null>("open_backup"); },
   importBackup(json: string, replace: boolean) { return invoke<BackupPreview>("import_backup", { json, replace }); },
-  searchManga(query: string, filters: MangaFilters, offset = 0, limit = 20) {
-    return invoke<MangaResult[]>("search_manga", { query, filters, offset, limit });
+  searchManga(query: string, filters: MangaFilters, offset = 0, limit = 20, order?: MangaSortOrder) {
+    return invoke<MangaResult[]>("search_manga", {
+      query,
+      filters,
+      offset,
+      limit,
+      ...(order ? { order } : {}),
+    });
+  },
+  getMangaTags() {
+    return invoke<MangaTag[]>("get_manga_tags");
+  },
+  hydrateFollowedMangaTags() {
+    return invoke<FollowedManga[]>("hydrate_followed_manga_tags");
   },
   getManga(mangaId: string) {
     return invoke<Manga>("get_manga", { mangaId });

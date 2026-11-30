@@ -1,5 +1,6 @@
 import { AndroidShell } from "../components/AndroidShell";
 import { ContinueReading } from "../pages/ContinueReading";
+import { DiscoverPage } from "../pages/Discover";
 import { isAndroid } from "./android";
 import { useEffect, useState } from "react";
 import { AppShell } from "../components/AppShell";
@@ -77,13 +78,13 @@ export function App() {
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  const navigate = (next: RouteState) => {
+  const navigate = (next: RouteState, options?: { replace?: boolean }) => {
     if(route.page==="profile" && next.page!=="profile" && !window.dispatchEvent(new Event("mangaba:leave-profile",{cancelable:true}))) return;
     // Clear manga title when navigating away from manga/reader
     if (next.page !== "manga" && next.page !== "reader") {
       setMangaTitle(undefined);
     }
-    if (isAndroid && next.page === "reader" && route.page === "reader") {
+    if (options?.replace || (isAndroid && next.page === "reader" && route.page === "reader")) {
       window.history.replaceState(null, "", locationForRoute(next));
     } else {
       window.history.pushState(null, "", locationForRoute(next));
@@ -105,6 +106,7 @@ export function App() {
   return (
     <Shell mangaTitle={mangaTitle} onNavigate={navigate} route={route}>
       <div className={route.page === "reader" ? "reader-route" : isAndroid ? "" : "soft-enter pb-24 md:pb-0"} key={pageKey}>
+        {route.page === "discover" && <DiscoverPage route={route} onNavigate={navigate} onOpenManga={openManga} />}
         {route.page === "search" && <SearchPage key={route.creditId} creditId={route.creditId} creditName={route.creditName} creditRole={route.creditRole} clearCredit={() => navigate({page:"search",searchQuery:""})} initialQuery={route.searchQuery} onOpenManga={openManga} />}
         {isAndroid && route.page === "home" && (
           <ContinueReading
@@ -125,7 +127,17 @@ export function App() {
         {route.page === "manga" && route.mangaId && (
           <MangaPage
             mangaId={route.mangaId}
-            onBack={() => navigate({ ...route, page: route.fromPage || "search", mangaId: undefined, chapterId: undefined })}
+            onBack={() =>
+              isAndroid && window.history.length > 1 && route.fromPage
+                ? window.history.back()
+                : navigate({
+                    ...route,
+                    page: route.fromPage || "search",
+                    mangaId: undefined,
+                    chapterId: undefined,
+                    fromPage: undefined,
+                  })
+            }
             onAuthor={(creditId,creditName,creditRole) => navigate({page:"search",creditId,creditName,creditRole,searchQuery:""})}
             onOpenReader={openReader}
             onTitleLoaded={setMangaTitle}

@@ -78,7 +78,7 @@ impl Database {
         let mut stmt_accessed = conn.prepare(
             "SELECT m.id, m.title, m.description, m.author, m.cover_art_id, m.cover_filename, m.cover_url,
              m.status, m.original_language, m.created_at, m.updated_at,
-             m.mal_id, m.mal_score, m.mal_status, EXISTS(SELECT 1 FROM followed_manga f WHERE f.manga_id = m.id), mh.accessed_at
+             m.mal_id, m.mal_score, m.mal_status, EXISTS(SELECT 1 FROM followed_manga f WHERE f.manga_id = m.id), mh.accessed_at, m.tags_json AS tags_json
              FROM manga_history mh
              JOIN manga m ON m.id = mh.manga_id
              ORDER BY mh.accessed_at DESC LIMIT 100"
@@ -162,13 +162,17 @@ impl Database {
 
     pub fn upsert_manga(&self, manga: &Manga) -> Result<()> {
         let conn = self.conn.lock().unwrap();
+        let tags_json = serde_json::to_string(&manga.tags).unwrap_or_else(|_| "[]".to_string());
         conn.execute(
-            "INSERT INTO manga (id, title, description, author, cover_art_id, cover_filename, cover_url, status, original_language, created_at, updated_at, mal_id, mal_score, mal_status)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+            "INSERT INTO manga (id, title, description, author, cover_art_id, cover_filename, cover_url, status, original_language, created_at, updated_at, mal_id, mal_score, mal_status, tags_json)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
              ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description, author=excluded.author,
              cover_art_id=excluded.cover_art_id, cover_filename=excluded.cover_filename, cover_url=excluded.cover_url,
              status=excluded.status, original_language=excluded.original_language, updated_at=excluded.updated_at,
-             mal_id=excluded.mal_id, mal_score=excluded.mal_score, mal_status=excluded.mal_status",
+             mal_id=COALESCE(excluded.mal_id, manga.mal_id),
+             mal_score=COALESCE(excluded.mal_score, manga.mal_score),
+             mal_status=COALESCE(excluded.mal_status, manga.mal_status),
+             tags_json=CASE WHEN excluded.tags_json = '[]' THEN manga.tags_json ELSE excluded.tags_json END",
             params![
                 manga.id,
                 manga.title,
@@ -183,10 +187,18 @@ impl Database {
                 manga.updated_at,
                 manga.mal_id,
                 manga.mal_score,
-                manga.mal_status
+                manga.mal_status,
+                tags_json
             ],
         )?;
         Ok(())
+    }
+
+    pub fn cached_manga_details(&self, manga_id: &str) -> Result<Option<Manga>> {
+        Ok(self.get_manga(manga_id)?.filter(|manga| {
+            manga.author.is_some()
+                && (manga.cover_filename.is_some() || manga.cover_art_id.is_none())
+        }))
     }
 
     pub fn get_manga(&self, manga_id: &str) -> Result<Option<Manga>> {
@@ -194,7 +206,8 @@ impl Database {
         conn.query_row(
             "SELECT m.id, m.title, m.description, m.author, m.cover_art_id, m.cover_filename, m.cover_url,
              m.status, m.original_language, m.created_at, m.updated_at,
-             m.mal_id, m.mal_score, m.mal_status, EXISTS(SELECT 1 FROM followed_manga f WHERE f.manga_id = m.id)
+             m.mal_id, m.mal_score, m.mal_status, EXISTS(SELECT 1 FROM followed_manga f WHERE f.manga_id = m.id),
+             m.tags_json AS tags_json
              FROM manga m WHERE m.id = ?1",
             [manga_id],
             manga_from_row,
@@ -240,7 +253,8 @@ impl Database {
              m.mal_id, m.mal_score, m.mal_status, 1, f.preferred_language, f.last_checked_at, f.notify_enabled,
              (SELECT COUNT(*) FROM chapters c WHERE c.manga_id = m.id AND c.read = 0),
              (SELECT GROUP_CONCAT(chapter, ', ') FROM (SELECT chapter FROM chapters WHERE manga_id = m.id AND read = 0 ORDER BY CAST(chapter AS REAL) DESC LIMIT 3)),
-             (SELECT GROUP_CONCAT(category_id, ',') FROM manga_categories mc WHERE mc.manga_id = m.id)
+             (SELECT GROUP_CONCAT(category_id, ',') FROM manga_categories mc WHERE mc.manga_id = m.id),
+             m.tags_json AS tags_json
              FROM followed_manga f JOIN manga m ON m.id = f.manga_id WHERE m.id = ?1",
             [manga_id],
             |row| {
@@ -270,7 +284,8 @@ impl Database {
              m.mal_id, m.mal_score, m.mal_status, 1, f.preferred_language, f.last_checked_at, f.notify_enabled,
              (SELECT COUNT(*) FROM chapters c WHERE c.manga_id = m.id AND c.read = 0),
              (SELECT GROUP_CONCAT(chapter, ', ') FROM (SELECT chapter FROM chapters WHERE manga_id = m.id AND read = 0 ORDER BY CAST(chapter AS REAL) DESC LIMIT 3)),
-             (SELECT GROUP_CONCAT(category_id, ',') FROM manga_categories mc WHERE mc.manga_id = m.id)
+             (SELECT GROUP_CONCAT(category_id, ',') FROM manga_categories mc WHERE mc.manga_id = m.id),
+             m.tags_json AS tags_json
              FROM followed_manga f JOIN manga m ON m.id = f.manga_id ORDER BY m.title ASC",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -1658,6 +1673,8 @@ fn migrations() -> Migrations<'static> {
 
         M::up(crate::reading_home::CATEGORY_VIEW).down("DROP VIEW reading_categories"),
         M::up(crate::reading_home::RECONCILE).down("SELECT 1"),
+        M::up("ALTER TABLE manga ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]';")
+            .down("ALTER TABLE manga DROP COLUMN tags_json;"),
     ])
 }
 
@@ -1698,6 +1715,11 @@ fn chapter_milestone_title(target: i32) -> &'static str {
 }
 
 fn manga_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Manga> {
+    let tags = row
+        .get::<_, String>("tags_json")
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+        .unwrap_or_default();
     Ok(Manga {
         id: row.get(0)?,
         title: row.get(1)?,
@@ -1714,7 +1736,7 @@ fn manga_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Manga> {
         mal_score: row.get(12)?,
         mal_status: row.get(13)?,
         followed: row.get::<_, i64>(14)? == 1,
-        tags: Vec::new(),
+        tags,
     })
 }
 
@@ -2234,5 +2256,78 @@ mod tests {
         assert!(ts.contains('T'), "expected RFC3339 'T' separator, got {ts}");
         assert!(ts.ends_with('Z'), "expected RFC3339 'Z' suffix, got {ts}");
         assert!(chrono::DateTime::parse_from_rfc3339(&ts).is_ok());
+    }
+
+    #[test]
+    fn migrated_details_are_available_offline_before_tag_hydration() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrations().to_version(&mut conn, 9).unwrap();
+        conn.execute(
+            "INSERT INTO manga (id, title, author, status, created_at, updated_at)
+             VALUES ('legacy', 'Legacy', 'Author', 'ongoing', '2026-01-01', '2026-01-01')",
+            [],
+        )
+        .unwrap();
+        migrations().to_latest(&mut conn).unwrap();
+        let db = Database {
+            conn: Arc::new(Mutex::new(conn)),
+        };
+        let manga = db.cached_manga_details("legacy").unwrap().unwrap();
+        assert_eq!(manga.title, "Legacy");
+        assert!(manga.tags.is_empty());
+    }
+
+    #[test]
+    fn upsert_manga_persists_tags_and_preserves_on_empty_refresh() {
+        let db = setup_test_db();
+        let now = "2026-11-25T12:00:00Z".to_string();
+        let mut manga = Manga {
+            id: "m-tags".to_string(),
+            title: "Tagged Manga".to_string(),
+            description: None,
+            author: Some("Author".to_string()),
+            cover_art_id: None,
+            cover_filename: None,
+            cover_url: None,
+            status: "ongoing".to_string(),
+            original_language: Some("ja".to_string()),
+            followed: false,
+            created_at: now.clone(),
+            updated_at: now.clone(),
+            mal_id: Some(42),
+            mal_score: Some(8.5),
+            mal_status: Some("reading".into()),
+            tags: vec!["Fantasy".to_string(), "Adventure".to_string()],
+        };
+        db.upsert_manga(&manga).unwrap();
+        db.follow_manga("m-tags", "pt-br").unwrap();
+
+        let loaded = db.get_manga("m-tags").unwrap().unwrap();
+        assert_eq!(
+            loaded.tags,
+            vec!["Fantasy".to_string(), "Adventure".to_string()]
+        );
+
+        let followed = db.followed().unwrap();
+        assert_eq!(followed.len(), 1);
+        assert_eq!(
+            followed[0].manga.tags,
+            vec!["Fantasy".to_string(), "Adventure".to_string()]
+        );
+
+        // Simulate search cache upsert with empty tags — existing tags must remain intact
+        manga.mal_id = None;
+        manga.mal_score = None;
+        manga.mal_status = None;
+        manga.tags = vec![];
+        db.upsert_manga(&manga).unwrap();
+        let reloaded = db.get_manga("m-tags").unwrap().unwrap();
+        assert_eq!(reloaded.mal_id, Some(42));
+        assert_eq!(reloaded.mal_score, Some(8.5));
+        assert_eq!(reloaded.mal_status.as_deref(), Some("reading"));
+        assert_eq!(
+            reloaded.tags,
+            vec!["Fantasy".to_string(), "Adventure".to_string()]
+        );
     }
 }

@@ -4,7 +4,7 @@
     <strong>A free and open-source manga reader for Desktop and Android, built with Tauri 2, React, and Rust.</strong>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.4.5-ae5941?style=flat-square" alt="Version 0.4.5" />
+    <img src="https://img.shields.io/badge/version-0.5.0-ae5941?style=flat-square" alt="Version 0.5.0" />
     <img src="https://img.shields.io/badge/Tauri-2.0-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2" />
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/Rust-Backend-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />

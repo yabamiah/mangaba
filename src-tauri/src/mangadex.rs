@@ -1,5 +1,5 @@
 use crate::mangadex_logs;
-use crate::models::{Chapter, Manga, MangaFilters, MangaResult};
+use crate::models::{Chapter, Manga, MangaFilters, MangaResult, MangaSortOrder, MangaTag};
 use crate::profile_models::normalize_reading_status;
 use crate::rate_limiter::GlobalRateLimiter;
 use crate::secure_store;
@@ -138,53 +138,9 @@ impl MangaDexClient {
         filters: &MangaFilters,
         offset: u32,
         limit: u32,
+        order: Option<MangaSortOrder>,
     ) -> Result<Vec<MangaResult>> {
-        let mut url = Url::parse("https://api.mangadex.org/manga")?;
-        {
-            let mut query_pairs = url.query_pairs_mut();
-            if !query.is_empty() {
-                query_pairs.append_pair("title", query);
-            }
-            if let Some(id) = &filters.author_id {
-                query_pairs.append_pair("authors[]", id);
-            }
-            if let Some(id) = &filters.artist_id {
-                query_pairs.append_pair("artists[]", id);
-            }
-            query_pairs.append_pair("offset", &offset.to_string());
-            query_pairs.append_pair("limit", &limit.min(100).to_string());
-            query_pairs.append_pair("includes[]", "cover_art");
-            query_pairs.append_pair("includes[]", "author");
-            query_pairs.append_pair("includes[]", "artist");
-            query_pairs.append_pair("order[relevance]", "desc");
-            if let Some(language) = filters
-                .original_language
-                .as_deref()
-                .filter(|value| !value.is_empty())
-            {
-                query_pairs.append_pair("originalLanguage[]", language);
-            }
-            if let Some(status) = filters
-                .status
-                .as_deref()
-                .filter(|value| *value != "any" && !value.is_empty())
-            {
-                query_pairs.append_pair("status[]", status);
-            }
-            if let Some(translated) = filters
-                .available_translated_language
-                .as_deref()
-                .filter(|value| !value.is_empty())
-            {
-                query_pairs.append_pair("availableTranslatedLanguage[]", translated);
-            }
-            for rating in &filters.content_ratings {
-                query_pairs.append_pair("contentRating[]", rating);
-            }
-            for tag in &filters.included_tags {
-                query_pairs.append_pair("includedTags[]", tag);
-            }
-        }
+        let url = build_search_manga_url(&self.base_url, query, filters, offset, limit, order)?;
         let value = self.get_json(url).await?;
         let mut manga = value["data"]
             .as_array()
@@ -192,6 +148,12 @@ impl MangaDexClient {
             .unwrap_or_default();
         self.hydrate_search_covers(&mut manga).await?;
         Ok(manga.into_iter().map(MangaResult::from).collect())
+    }
+
+    pub async fn get_manga_tags(&self) -> Result<Vec<MangaTag>> {
+        let url = Url::parse(&format!("{}/manga/tag", self.base_url))?;
+        let value = self.get_json(url).await?;
+        Ok(parse_manga_tags(&value))
     }
 
     pub async fn credits(&self, manga_id: &str) -> Result<Vec<(String, String, String)>> {
@@ -962,8 +924,103 @@ impl From<Manga> for MangaResult {
             status: manga.status,
             original_language: manga.original_language,
             followed: manga.followed,
+            tags: manga.tags,
         }
     }
+}
+
+pub(crate) fn build_search_manga_url(
+    base_url: &str,
+    query: &str,
+    filters: &MangaFilters,
+    offset: u32,
+    limit: u32,
+    order: Option<MangaSortOrder>,
+) -> Result<Url> {
+    let mut url = Url::parse(&format!("{}/manga", base_url.trim_end_matches('/')))?;
+    {
+        let mut query_pairs = url.query_pairs_mut();
+        if !query.is_empty() {
+            query_pairs.append_pair("title", query);
+        }
+        if let Some(id) = &filters.author_id {
+            query_pairs.append_pair("authors[]", id);
+        }
+        if let Some(id) = &filters.artist_id {
+            query_pairs.append_pair("artists[]", id);
+        }
+        query_pairs.append_pair("offset", &offset.to_string());
+        query_pairs.append_pair("limit", &limit.min(100).to_string());
+        query_pairs.append_pair("includes[]", "cover_art");
+        query_pairs.append_pair("includes[]", "author");
+        query_pairs.append_pair("includes[]", "artist");
+        if let Some(order) = order {
+            query_pairs.append_pair(
+                &format!("order[{}]", order.field.as_query_key()),
+                order.direction.as_query_value(),
+            );
+        } else {
+            query_pairs.append_pair("order[relevance]", "desc");
+        }
+        if let Some(language) = filters
+            .original_language
+            .as_deref()
+            .filter(|value| !value.is_empty())
+        {
+            query_pairs.append_pair("originalLanguage[]", language);
+        }
+        if let Some(status) = filters
+            .status
+            .as_deref()
+            .filter(|value| *value != "any" && !value.is_empty())
+        {
+            query_pairs.append_pair("status[]", status);
+        }
+        if let Some(translated) = filters
+            .available_translated_language
+            .as_deref()
+            .filter(|value| !value.is_empty())
+        {
+            query_pairs.append_pair("availableTranslatedLanguage[]", translated);
+        }
+        for rating in &filters.content_ratings {
+            query_pairs.append_pair("contentRating[]", rating);
+        }
+        for tag in &filters.included_tags {
+            query_pairs.append_pair("includedTags[]", tag);
+        }
+    }
+    Ok(url)
+}
+
+pub(crate) fn parse_manga_tags(value: &Value) -> Vec<MangaTag> {
+    value["data"]
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    let id = item["id"].as_str()?.trim().to_string();
+                    if id.is_empty() {
+                        return None;
+                    }
+                    let attributes = &item["attributes"];
+                    let name_en = attributes["name"]["en"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(ToString::to_string)
+                        .or_else(|| localized_text(&attributes["name"]))?;
+                    let group = attributes["group"]
+                        .as_str()
+                        .unwrap_or("")
+                        .trim()
+                        .to_string();
+                    Some(MangaTag { id, name_en, group })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn append_chapter_page(
@@ -1456,5 +1513,128 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("mangadex_not_authenticated"));
+    }
+
+    #[test]
+    fn search_url_defaults_to_relevance_when_order_omitted() {
+        let filters = MangaFilters {
+            author_id: None,
+            artist_id: None,
+            original_language: None,
+            status: Some("any".to_string()),
+            content_ratings: vec!["safe".to_string(), "suggestive".to_string()],
+            available_translated_language: Some("pt-br".to_string()),
+            included_tags: vec![],
+        };
+        let url =
+            build_search_manga_url("https://api.mangadex.org", "berserk", &filters, 0, 20, None)
+                .unwrap();
+        let pairs: Vec<(String, String)> = url
+            .query_pairs()
+            .map(|(k, v)| (k.into_owned(), v.into_owned()))
+            .collect();
+        assert!(pairs.contains(&("title".to_string(), "berserk".to_string())));
+        assert!(pairs.contains(&("order[relevance]".to_string(), "desc".to_string())));
+        assert!(pairs.contains(&(
+            "availableTranslatedLanguage[]".to_string(),
+            "pt-br".to_string()
+        )));
+        assert!(pairs.contains(&("contentRating[]".to_string(), "safe".to_string())));
+        assert!(pairs.contains(&("contentRating[]".to_string(), "suggestive".to_string())));
+    }
+
+    #[test]
+    fn search_url_encodes_discover_tabs_language_and_content_ratings() {
+        use crate::models::{MangaSortField, SortDirection};
+
+        let filters = MangaFilters {
+            author_id: None,
+            artist_id: None,
+            original_language: None,
+            status: None,
+            content_ratings: vec!["safe".to_string(), "suggestive".to_string()],
+            available_translated_language: Some("pt-br".to_string()),
+            included_tags: vec!["cdc58593-87dd-415e-bbc0-2ec27bf404cc".to_string()],
+        };
+
+        let cases = [
+            (
+                MangaSortField::FollowedCount,
+                SortDirection::Desc,
+                "order[followedCount]",
+            ),
+            (
+                MangaSortField::CreatedAt,
+                SortDirection::Desc,
+                "order[createdAt]",
+            ),
+            (
+                MangaSortField::LatestUploadedChapter,
+                SortDirection::Desc,
+                "order[latestUploadedChapter]",
+            ),
+        ];
+
+        for (field, direction, expected_key) in cases {
+            let url = build_search_manga_url(
+                "https://api.mangadex.org",
+                "",
+                &filters,
+                24,
+                24,
+                Some(MangaSortOrder { field, direction }),
+            )
+            .unwrap();
+            let pairs: Vec<(String, String)> = url
+                .query_pairs()
+                .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                .collect();
+            assert!(!pairs.iter().any(|(k, _)| k == "title"));
+            assert!(!pairs.iter().any(|(k, _)| k == "order[relevance]"));
+            assert!(pairs.contains(&(expected_key.to_string(), "desc".to_string())));
+            assert!(pairs.contains(&(
+                "availableTranslatedLanguage[]".to_string(),
+                "pt-br".to_string()
+            )));
+            assert!(pairs.contains(&("contentRating[]".to_string(), "safe".to_string())));
+            assert!(pairs.contains(&("contentRating[]".to_string(), "suggestive".to_string())));
+            assert!(pairs.contains(&(
+                "includedTags[]".to_string(),
+                "cdc58593-87dd-415e-bbc0-2ec27bf404cc".to_string()
+            )));
+        }
+    }
+
+    #[test]
+    fn parse_manga_tags_extracts_id_english_name_and_group() {
+        let payload = serde_json::json!({
+            "result": "ok",
+            "data": [
+                {
+                    "id": "cdc58593-87dd-415e-bbc0-2ec27bf404cc",
+                    "type": "tag",
+                    "attributes": {
+                        "name": { "en": "Fantasy" },
+                        "group": "genre",
+                        "version": 1
+                    }
+                },
+                {
+                    "id": "b13b2a48-c720-44a9-9c77-39c9979373fb",
+                    "type": "tag",
+                    "attributes": {
+                        "name": { "en": "Doujinshi" },
+                        "group": "format",
+                        "version": 1
+                    }
+                }
+            ]
+        });
+        let tags = parse_manga_tags(&payload);
+        assert_eq!(tags.len(), 2);
+        assert_eq!(tags[0].id, "cdc58593-87dd-415e-bbc0-2ec27bf404cc");
+        assert_eq!(tags[0].name_en, "Fantasy");
+        assert_eq!(tags[0].group, "genre");
+        assert_eq!(tags[1].group, "format");
     }
 }

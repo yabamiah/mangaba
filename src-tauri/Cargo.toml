@@ -1,6 +1,6 @@
 [package]
 name = "mangaba"
-version = "0.4.5"
+version = "0.5.0"
 description = "MangaDex desktop reader for Brazilian Portuguese releases"
 authors = ["Mangaba"]
 edition = "2021"

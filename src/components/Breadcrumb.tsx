@@ -12,7 +12,19 @@ export function Breadcrumb({ route, mangaTitle, onNavigate }: BreadcrumbProps) {
 
   const crumbs: Array<{ label: string; route?: RouteState }> = [];
 
-  crumbs.push({ label: "Busca", route: { page: "search" } });
+  if (route.fromPage === "discover") {
+    crumbs.push({
+      label: "Descobrir",
+      route: {
+        page: "discover",
+        discoverTab: route.discoverTab,
+        discoverView: route.discoverView,
+        discoverTag: route.discoverTag,
+      },
+    });
+  } else {
+    crumbs.push({ label: "Busca", route: { page: "search" } });
+  }
 
   if (route.page === "manga" || route.page === "reader") {
     crumbs.push({

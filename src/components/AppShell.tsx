@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock3, Home, Library, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, User } from "lucide-react";
+import { Clock3, Compass, Home, Library, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, User } from "lucide-react";
 import { Button } from "@pequiplan/ui";
 import { useTranslation } from "react-i18next";
 import type { Page, RouteState } from "../app/navigation";
@@ -10,6 +10,7 @@ import { navigationAvatar } from "../features/profile/navigationAvatar";
 const navItems: Array<{ page: Page; labelKey: string; icon: React.ComponentType<{ className?: string }> }> = [
   { page: "home", labelKey: "nav.home", icon: Home },
   { page: "library", labelKey: "nav.library", icon: Library },
+  { page: "discover", labelKey: "nav.discover", icon: Compass },
   { page: "search", labelKey: "nav.search", icon: Search },
   { page: "history", labelKey: "nav.history", icon: Clock3 },
   { page: "profile", labelKey: "nav.profile", icon: User },
@@ -24,7 +25,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ route, onNavigate, children }: AppShellProps) {
-  const activePage = route.page === "manga" || route.page === "reader" ? "library" : route.page;
+  const activePage = route.page === "manga" || route.page === "reader" ? (route.fromPage ?? "library") : route.page;
   const { t } = useTranslation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => localStorage.getItem("mangaba.sidebarCollapsed") === "true"

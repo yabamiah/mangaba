@@ -92,6 +92,8 @@ pub fn run() {
             #[cfg(not(target_os = "android"))]
             backup_commands::import_backup,
             commands::search_manga,
+            commands::get_manga_tags,
+            commands::hydrate_followed_manga_tags,
             commands::get_manga,
             commands::get_manga_by_url,
             commands::follow_manga,

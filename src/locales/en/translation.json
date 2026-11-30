@@ -37,12 +37,45 @@
     "label": "Main navigation",
     "home": "Home",
     "library": "Library",
-    "search": "Explore",
+    "discover": "Discover",
+    "search": "Search",
     "history": "History",
     "profile": "Profile",
     "settings": "Settings",
     "collapse_sidebar": "Collapse sidebar",
     "expand_sidebar": "Expand sidebar"
+  },
+  "discover": {
+    "title": "Discover",
+    "tabs_label": "Catalog sort tabs",
+    "tabs": {
+      "popular": "Popular",
+      "new": "New in catalog",
+      "updated": "Updated"
+    },
+    "tab_descriptions": {
+      "popular": "Most followed titles",
+      "new": "Recently added to MangaDex",
+      "updated": "Recently updated with chapters"
+    },
+    "see_more": "See more",
+    "load_more": "Load more",
+    "loading_more": "Loading more titles...",
+    "back_to_overview": "Back to Discover",
+    "genre_filter": "Genre: {{genre}}",
+    "remove_genre_filter": "Remove genre filter {{genre}}",
+    "recommendations_title": "You might like",
+    "reason_because_you_read": "Because you read {{genre}}",
+    "explore_genres_title": "Explore by genre",
+    "explore_genres_subtitle": "Pick a genre to browse the catalog.",
+    "preferences_error": "Could not load your catalog preferences",
+    "catalog_error_title": "Could not load catalog",
+    "next_page_error": "Could not load the next page.",
+    "recommendations_error_title": "Suggestions unavailable",
+    "recommendations_error_description": "Could not load your suggestions right now.",
+    "empty_title": "No results for this filter",
+    "empty_with_genre": "No titles found for genre {{genre}} in {{language}}.",
+    "empty_without_genre": "No titles found in {{language}} with the active content ratings."
   },
   "api_token": {
     "add": "Add token",

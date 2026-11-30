@@ -10,6 +10,67 @@ pub struct HistoryEntry {
     pub entry_type: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub enum MangaSortField {
+    Relevance,
+    FollowedCount,
+    CreatedAt,
+    LatestUploadedChapter,
+    UpdatedAt,
+    Rating,
+    Title,
+    Year,
+}
+
+impl MangaSortField {
+    pub fn as_query_key(self) -> &'static str {
+        match self {
+            Self::Relevance => "relevance",
+            Self::FollowedCount => "followedCount",
+            Self::CreatedAt => "createdAt",
+            Self::LatestUploadedChapter => "latestUploadedChapter",
+            Self::UpdatedAt => "updatedAt",
+            Self::Rating => "rating",
+            Self::Title => "title",
+            Self::Year => "year",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub enum SortDirection {
+    Asc,
+    Desc,
+}
+
+impl SortDirection {
+    pub fn as_query_value(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub struct MangaSortOrder {
+    pub field: MangaSortField,
+    pub direction: SortDirection,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/lib/bindings/")]
+pub struct MangaTag {
+    pub id: String,
+    pub name_en: String,
+    pub group: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../src/lib/bindings/")]
 pub struct MangaFilters {
@@ -36,6 +97,8 @@ pub struct MangaResult {
     pub status: String,
     pub original_language: Option<String>,
     pub followed: bool,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

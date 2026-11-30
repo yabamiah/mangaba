@@ -48,12 +48,45 @@
     "label": "Navegação principal",
     "home": "Início",
     "library": "Biblioteca",
-    "search": "Explorar",
+    "discover": "Descobrir",
+    "search": "Buscar",
     "history": "Histórico",
     "profile": "Perfil",
     "settings": "Ajustes",
     "collapse_sidebar": "Recolher menu",
     "expand_sidebar": "Expandir menu"
+  },
+  "discover": {
+    "title": "Descobrir",
+    "tabs_label": "Ordenação do catálogo",
+    "tabs": {
+      "popular": "Populares",
+      "new": "Novos no catálogo",
+      "updated": "Atualizados"
+    },
+    "tab_descriptions": {
+      "popular": "Obras com mais seguidores",
+      "new": "Obras adicionadas recentemente ao MangaDex",
+      "updated": "Obras que receberam capítulos recentemente"
+    },
+    "see_more": "Ver mais",
+    "load_more": "Carregar mais",
+    "loading_more": "Carregando mais obras...",
+    "back_to_overview": "Voltar para Descobrir",
+    "genre_filter": "Gênero: {{genre}}",
+    "remove_genre_filter": "Remover filtro de gênero {{genre}}",
+    "recommendations_title": "Você pode gostar",
+    "reason_because_you_read": "Porque você lê {{genre}}",
+    "explore_genres_title": "Explorar por gênero",
+    "explore_genres_subtitle": "Escolha um gênero para explorar obras no catálogo.",
+    "preferences_error": "Não foi possível carregar suas preferências de catálogo",
+    "catalog_error_title": "Não foi possível carregar o catálogo",
+    "next_page_error": "Não foi possível carregar a próxima página.",
+    "recommendations_error_title": "Sugestões indisponíveis",
+    "recommendations_error_description": "Não foi possível carregar suas sugestões agora.",
+    "empty_title": "Sem resultados neste filtro",
+    "empty_with_genre": "Nenhuma obra encontrada para o gênero {{genre}} no idioma {{language}}.",
+    "empty_without_genre": "Nenhuma obra encontrada no idioma {{language}} com as classificações selecionadas."
   },
   "api_token": {
     "add": "Adicionar token",

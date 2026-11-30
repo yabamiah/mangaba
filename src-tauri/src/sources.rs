@@ -133,7 +133,7 @@ impl SourceConnector for MangaDexConnector {
         query: &'a str,
         filters: &'a MangaFilters,
     ) -> BoxFuture<'a, Result<Vec<MangaResult>>> {
-        Box::pin(async move { self.client.search_manga(query, filters, 0, 24).await })
+        Box::pin(async move { self.client.search_manga(query, filters, 0, 24, None).await })
     }
 
     fn get_manga<'a>(&'a self, external_id: &'a str) -> BoxFuture<'a, Result<Manga>> {

@@ -1,4 +1,4 @@
-import { BookOpen, Library, Search } from 'lucide-react';
+import { BookOpen, Compass, Library, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RouteState } from '../app/navigation';
 
@@ -6,6 +6,7 @@ const tabs = [
   { page: 'home', label: 'Continuar lendo', Icon: BookOpen },
   { page: 'library', label: 'Biblioteca', Icon: Library },
   { page: 'search', label: 'Buscar', Icon: Search },
+  { page: 'discover', label: 'Descobrir', Icon: Compass },
 ] as const;
 
 export function AndroidShell({
@@ -18,12 +19,13 @@ export function AndroidShell({
   children: ReactNode;
 }) {
   if (route.page === 'reader') return <main className="android-reader">{children}</main>;
+  const activePage = route.page === 'manga' && route.fromPage ? route.fromPage : route.page;
   return (
     <div className="android-shell">
       <main>{children}</main>
       <nav aria-label="Navegação principal">
         {tabs.map(({ page, label, Icon }) => {
-          const active = route.page === page;
+          const active = activePage === page;
           return (
             <button
               key={page}

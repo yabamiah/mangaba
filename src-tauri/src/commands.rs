@@ -1,13 +1,30 @@
 use crate::models::{
     AppSettings, Category, Chapter, FollowedManga, HistoryEntry, MalAuthStatus, MalListItem,
     MalOAuthResult, MalRankingManga, MalUser, Manga, MangaFilters, MangaPreferences, MangaResult,
-    ReadingProgress, ResolvedReaderPreferences, SyncStatus,
+    MangaSortOrder, MangaTag, ReadingProgress, ResolvedReaderPreferences, SyncStatus,
 };
 use crate::{mal, mangadex, notifications, secure_store, AppState};
 use regex::Regex;
 use tauri::{AppHandle, Manager, State};
 
 type CommandResult<T> = Result<T, String>;
+
+pub(crate) fn search_cache_key(
+    query: &str,
+    filters: &MangaFilters,
+    order: Option<MangaSortOrder>,
+    offset: u32,
+    limit: u32,
+) -> CommandResult<String> {
+    Ok(format!(
+        "search:v4:{}:{}:{}:{}:{}",
+        query,
+        serde_json::to_string(filters).map_err(to_error)?,
+        serde_json::to_string(&order).map_err(to_error)?,
+        offset,
+        limit
+    ))
+}
 
 #[tauri::command]
 pub async fn search_manga(
@@ -16,21 +33,18 @@ pub async fn search_manga(
     filters: MangaFilters,
     offset: Option<u32>,
     limit: Option<u32>,
+    order: Option<MangaSortOrder>,
 ) -> CommandResult<Vec<MangaResult>> {
-    let cache_key = format!(
-        "search:v3:{}:{}:{}:{}",
-        query,
-        serde_json::to_string(&filters).map_err(to_error)?,
-        offset.unwrap_or(0),
-        limit.unwrap_or(20)
-    );
+    let offset_val = offset.unwrap_or(0);
+    let limit_val = limit.unwrap_or(20);
+    let cache_key = search_cache_key(&query, &filters, order, offset_val, limit_val)?;
     if let Some(cached) = state.cache.get(&cache_key).map_err(to_error)? {
         return serde_json::from_str(&cached).map_err(to_error);
     }
 
     let results = state
         .client
-        .search_manga(&query, &filters, offset.unwrap_or(0), limit.unwrap_or(20))
+        .search_manga(&query, &filters, offset_val, limit_val, order)
         .await
         .map_err(to_error)?;
 
@@ -51,7 +65,7 @@ pub async fn search_manga(
             mal_id: None,
             mal_score: None,
             mal_status: None,
-            tags: Vec::new(),
+            tags: result.tags.clone(),
         };
         let _ = state.db.upsert_manga(&manga);
     }
@@ -68,6 +82,52 @@ pub async fn search_manga(
 }
 
 #[tauri::command]
+pub async fn get_manga_tags(state: State<'_, AppState>) -> CommandResult<Vec<MangaTag>> {
+    let cache_key = "mangadex:tags:v1";
+    if let Some(cached) = state.cache.get(cache_key).map_err(to_error)? {
+        if let Ok(tags) = serde_json::from_str::<Vec<MangaTag>>(&cached) {
+            if !tags.is_empty() {
+                return Ok(tags);
+            }
+        }
+    }
+    let tags = state.client.get_manga_tags().await.map_err(to_error)?;
+    state
+        .cache
+        .set(
+            cache_key,
+            &serde_json::to_string(&tags).map_err(to_error)?,
+            24 * 60 * 60,
+        )
+        .map_err(to_error)?;
+    Ok(tags)
+}
+
+#[tauri::command]
+pub async fn hydrate_followed_manga_tags(
+    state: State<'_, AppState>,
+) -> CommandResult<Vec<FollowedManga>> {
+    let followed = state.db.followed().map_err(to_error)?;
+    let missing_ids: Vec<String> = followed
+        .iter()
+        .filter(|item| !item.manga.id.starts_with("local-") && item.manga.tags.is_empty())
+        .map(|item| item.manga.id.clone())
+        .collect();
+    if missing_ids.is_empty() {
+        return Ok(followed);
+    }
+    let fetched = state
+        .client
+        .get_manga_batch(&missing_ids)
+        .await
+        .map_err(to_error)?;
+    for manga in fetched {
+        let _ = state.db.upsert_manga(&manga);
+    }
+    state.db.followed().map_err(to_error)
+}
+
+#[tauri::command]
 pub async fn get_manga(state: State<'_, AppState>, manga_id: String) -> CommandResult<Manga> {
     if manga_id.starts_with("local-") {
         return state
@@ -76,12 +136,8 @@ pub async fn get_manga(state: State<'_, AppState>, manga_id: String) -> CommandR
             .map_err(to_error)?
             .ok_or_else(|| "Obra local indisponível".into());
     }
-    if let Some(manga) = state.db.get_manga(&manga_id).map_err(to_error)? {
-        if manga.author.is_some()
-            && (manga.cover_filename.is_some() || manga.cover_art_id.is_none())
-        {
-            return Ok(manga);
-        }
+    if let Some(manga) = state.db.cached_manga_details(&manga_id).map_err(to_error)? {
+        return Ok(manga);
     }
     let cache_key = format!("manga:v3:{manga_id}");
     if let Some(cached) = state.cache.get(&cache_key).map_err(to_error)? {
@@ -891,4 +947,61 @@ pub async fn manga_credits(
     manga_id: String,
 ) -> CommandResult<Vec<(String, String, String)>> {
     state.client.credits(&manga_id).await.map_err(to_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{MangaSortField, SortDirection};
+
+    #[test]
+    fn search_cache_key_isolates_sort_order_and_preserves_none() {
+        let filters = MangaFilters {
+            author_id: None,
+            artist_id: None,
+            original_language: None,
+            status: None,
+            content_ratings: vec!["safe".to_string(), "suggestive".to_string()],
+            available_translated_language: Some("pt-br".to_string()),
+            included_tags: vec![],
+        };
+        let k_none = search_cache_key("", &filters, None, 0, 24).unwrap();
+        let k_pop = search_cache_key(
+            "",
+            &filters,
+            Some(MangaSortOrder {
+                field: MangaSortField::FollowedCount,
+                direction: SortDirection::Desc,
+            }),
+            0,
+            24,
+        )
+        .unwrap();
+        let k_new = search_cache_key(
+            "",
+            &filters,
+            Some(MangaSortOrder {
+                field: MangaSortField::CreatedAt,
+                direction: SortDirection::Desc,
+            }),
+            0,
+            24,
+        )
+        .unwrap();
+        let k_upd = search_cache_key(
+            "",
+            &filters,
+            Some(MangaSortOrder {
+                field: MangaSortField::LatestUploadedChapter,
+                direction: SortDirection::Desc,
+            }),
+            0,
+            24,
+        )
+        .unwrap();
+        assert_ne!(k_none, k_pop);
+        assert_ne!(k_pop, k_new);
+        assert_ne!(k_new, k_upd);
+        assert_ne!(k_pop, k_upd);
+    }
 }

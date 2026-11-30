@@ -170,6 +170,10 @@ export interface HistoryEntry {
   entry_type: string;
 }
 
+export type { MangaSortField } from "./bindings/MangaSortField";
+export type { SortDirection } from "./bindings/SortDirection";
+export type { MangaSortOrder } from "./bindings/MangaSortOrder";
+export type { MangaTag } from "./bindings/MangaTag";
 export type { AiCssThemeDraft } from "./bindings/AiCssThemeDraft";
 export type { AiCustomizationDraft } from "./bindings/AiCustomizationDraft";
 export type { AiThemePatch } from "./bindings/AiThemePatch";
